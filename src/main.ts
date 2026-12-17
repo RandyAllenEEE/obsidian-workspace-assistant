@@ -1,3 +1,4 @@
+import { settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
 import { App, Plugin, Setting } from "obsidian";
 import { AssistantSettings, normalizeSettings } from "./settings";
 import { FoldersManager } from "./folders/manager";
@@ -19,6 +20,7 @@ import { renderSidebarSettings } from "./sidebar/settings-ui";
 import { createSettingsList } from "./settings-list";
 
 export default class AssistantPlugin extends Plugin {
+    readonly settingsWriter = settingsWriter(this, () => this.settings, data => this.saveData(data));
     settings: AssistantSettings;
     foldersManager: FoldersManager;
     pluginsManager: PluginsManager;
@@ -27,6 +29,7 @@ export default class AssistantPlugin extends Plugin {
     sidebarManager: SidebarManager;
 
     async onload() {
+        watchExit(this, this.settingsWriter);
         console.log(t("Loading Workspace Assistant..."));
         console.log(t("Loading Settings..."));
         await this.loadSettings();
@@ -78,6 +81,7 @@ export default class AssistantPlugin extends Plugin {
     }
 
     onunload() {
+        void this.settingsWriter.stop().catch(reportApplyError);
         console.log(t("Unloading Workspace Assistant..."));
         this.foldersManager?.onunload();
         this.pluginsManager?.onunload();
@@ -94,8 +98,8 @@ export default class AssistantPlugin extends Plugin {
         await this.saveSettings();
     }
 
-    async saveSettings() {
-        await this.saveData(this.settings);
+    saveSettings(): Promise<void> {
+        return this.settingsWriter.request();
     }
 }
 

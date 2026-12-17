@@ -2,7 +2,7 @@ import * as obsidian from "obsidian";
 import en from "./locales/en";
 import zh from "./locales/zh";
 
-function interfaceLanguage(): string {
+export function interfaceLanguage(): string {
     try {
         const api = obsidian as typeof obsidian & { getLanguage?: () => string };
         const language = api.getLanguage?.();
