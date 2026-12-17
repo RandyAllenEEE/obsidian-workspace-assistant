@@ -1,3 +1,4 @@
+import { fieldsFor, settingsOf } from "../utils/settings/fields";
 import { rows, type Target } from "../setting-rows";
 import { Setting } from "obsidian";
 import { FoldersManager } from "./manager";
@@ -40,48 +41,38 @@ export function renderFoldersSettings(containerEl: Target, manager: FoldersManag
         }
     );
 
-    rows(containerEl).field(
-        "Hide folders",
-        "If the configured folders should be hidden or not",
-        { type: "toggle" },
-        () => settings.areFoldersHidden,
-        async (value) => {
-            settings.areFoldersHidden = value;
-            await plugin.saveSettings();
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Hide folders",
+        desc: "If the configured folders should be hidden or not",
+        control: { type: "toggle" },
+        path: "myFolders.areFoldersHidden",
+        onChanged: async () => {
             await manager.updateObsidianIgnoreList();
             manager.updateUI();
             manager.processFolders(true);
         }
-    );
+    });
 
-    rows(containerEl).field(
-        "Add Hidden Folders to Obsidian Exclusion-List",
-        "Excluded files will be hidden in Search, Graph View, and Unlinked Mentions, less noticeable in Quick Switcher and link suggestions.",
-        { type: "toggle" },
-        () => settings.addHiddenFoldersToObsidianIgnoreList,
-        async (value) => {
-            settings.addHiddenFoldersToObsidianIgnoreList = value;
-            await plugin.saveSettings();
-            await manager.updateObsidianIgnoreList(!value);
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Add Hidden Folders to Obsidian Exclusion-List",
+        desc: "Excluded files will be hidden in Search, Graph View, and Unlinked Mentions, less noticeable in Quick Switcher and link suggestions.",
+        control: { type: "toggle" },
+        path: "myFolders.addHiddenFoldersToObsidianIgnoreList",
+        onChanged: value => manager.updateObsidianIgnoreList(!value)
+    });
 
-    rows(containerEl).field(
-        'Hide bottom status-bar "Folders are Hidden" indicator',
-        "If enable there will be no bottom-bar indicator-text telling you if this plugin is active.",
-        { type: "toggle" },
-        () => settings.hideBottomStatusBarIndicatorText,
-        async (value) => {
-            settings.hideBottomStatusBarIndicatorText = value;
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: 'Hide bottom status-bar "Folders are Hidden" indicator',
+        desc: "If enable there will be no bottom-bar indicator-text telling you if this plugin is active.",
+        control: { type: "toggle" },
+        path: "myFolders.hideBottomStatusBarIndicatorText",
+        onChanged: value => {
             if (value) {
                 manager.statusBarItem?.remove();
                 manager.statusBarItem = null;
-            } else {
-                manager.createBottomStatusBarIndicatorTextItem();
-            }
-            await plugin.saveSettings();
+            } else manager.createBottomStatusBarIndicatorTextItem();
         }
-    );
+    });
 
     let experimental: Target;
     if ("field" in containerEl) experimental = containerEl.section("Experimental & Unstable Settings");
@@ -96,14 +87,10 @@ export function renderFoldersSettings(containerEl: Target, manager: FoldersManag
         experimental = experimentalSection.createDiv();
     }
 
-    rows(experimental).field(
-        "[EXPERIMENTAL] Compatibility: quick-explorer by pjeby",
-        "[WARNING: UNSTABLE] Also hide hidden folders in the https://github.com/pjeby/quick-explorer plugin. Not affiliated with quick-explorer's author.",
-        { type: "toggle" },
-        () => settings.enableCompatQuickExplorer,
-        async (value) => {
-            settings.enableCompatQuickExplorer = value;
-            await plugin.saveSettings();
-        }
-    );
+    fieldsFor(rows(experimental), settingsOf(plugin)).field({
+        name: "[EXPERIMENTAL] Compatibility: quick-explorer by pjeby",
+        desc: "[WARNING: UNSTABLE] Also hide hidden folders in the https://github.com/pjeby/quick-explorer plugin. Not affiliated with quick-explorer's author.",
+        control: { type: "toggle" },
+        path: "myFolders.enableCompatQuickExplorer"
+    });
 }

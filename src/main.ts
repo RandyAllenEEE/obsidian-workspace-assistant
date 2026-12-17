@@ -1,4 +1,4 @@
-import { settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
+import { observe, settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
 import { App, Plugin, Setting } from "obsidian";
 import { AssistantSettings, normalizeSettings } from "./settings";
 import { FoldersManager } from "./folders/manager";
@@ -128,12 +128,13 @@ class AssistantSettingsTab extends SearchableTab {
         this.addPluginSection(
             containerEl,
             "My Folders",
-            this.plugin.settings.myFolders.enabled,
+            () => this.plugin.settings.myFolders.enabled,
             async (value) => {
                 this.plugin.settings.myFolders.enabled = value;
                 await this.plugin.saveSettings();
+                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myFolders.enabled !== value) return;
                 if (value) {
-                    this.plugin.foldersManager.onload();
+                    await this.plugin.foldersManager.onload();
                 } else {
                     this.plugin.foldersManager.onunload();
                 }
@@ -147,12 +148,13 @@ class AssistantSettingsTab extends SearchableTab {
         this.addPluginSection(
             containerEl,
             "My Plugins",
-            this.plugin.settings.myPlugins.enabled,
+            () => this.plugin.settings.myPlugins.enabled,
             async (value) => {
                 this.plugin.settings.myPlugins.enabled = value;
                 await this.plugin.saveSettings();
+                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myPlugins.enabled !== value) return;
                 if (value) {
-                    this.plugin.pluginsManager.onload();
+                    await this.plugin.pluginsManager.onload();
                 } else {
                     this.plugin.pluginsManager.onunload();
                 }
@@ -166,12 +168,13 @@ class AssistantSettingsTab extends SearchableTab {
         this.addPluginSection(
             containerEl,
             "My Status Bar",
-            this.plugin.settings.myStatusBar.enabled,
+            () => this.plugin.settings.myStatusBar.enabled,
             async (value) => {
                 this.plugin.settings.myStatusBar.enabled = value;
                 await this.plugin.saveSettings();
+                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myStatusBar.enabled !== value) return;
                 if (value) {
-                    this.plugin.statusBarManager.onload();
+                    await this.plugin.statusBarManager.onload();
                 } else {
                     this.plugin.statusBarManager.onunload();
                 }
@@ -196,12 +199,13 @@ class AssistantSettingsTab extends SearchableTab {
         this.addPluginSection(
             containerEl,
             "My Snippets",
-            this.plugin.settings.mySnippets.enabled,
+            () => this.plugin.settings.mySnippets.enabled,
             async (value) => {
                 this.plugin.settings.mySnippets.enabled = value;
                 await this.plugin.saveSettings();
+                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.mySnippets.enabled !== value) return;
                 if (value) {
-                    this.plugin.snippetsManager.onload();
+                    await this.plugin.snippetsManager.onload();
                 } else {
                     this.plugin.snippetsManager.onunload();
                 }
@@ -215,12 +219,13 @@ class AssistantSettingsTab extends SearchableTab {
         this.addPluginSection(
             containerEl,
             "My SideBar",
-            this.plugin.settings.mySideBar.enabled,
+            () => this.plugin.settings.mySideBar.enabled,
             async (value) => {
                 this.plugin.settings.mySideBar.enabled = value;
                 await this.plugin.saveSettings();
+                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.mySideBar.enabled !== value) return;
                 if (value) {
-                    this.plugin.sidebarManager.onload();
+                    await this.plugin.sidebarManager.onload();
                 } else {
                     this.plugin.sidebarManager.onunload();
                 }
@@ -234,7 +239,7 @@ class AssistantSettingsTab extends SearchableTab {
     addPluginSection(
         containerEl: HTMLElement | SettingsTree,
         key: Parameters<typeof t>[0],
-        isEnabled: boolean,
+        isEnabled: () => boolean,
         onToggle: (value: boolean) => Promise<void>,
         renderBody: (target: Target) => void
     ) {
@@ -251,14 +256,14 @@ class AssistantSettingsTab extends SearchableTab {
                 key,
                 undefined,
                 { type: "toggle" },
-                () => isEnabled,
+                isEnabled,
                 async (enabled) => {
                     await onToggle(enabled);
                     this.refreshSettings();
                 },
                 aliases[key]
             );
-            if (isEnabled) renderBody(section);
+            if (isEnabled()) renderBody(section);
             return;
         }
         const details = createSettingsList(containerEl).createEl("details", { cls: "assistant-module-frame" });
@@ -274,10 +279,10 @@ class AssistantSettingsTab extends SearchableTab {
         toggleContainer.onclick = (e) => e.stopPropagation();
 
         const toggleSetting = new Setting(toggleContainer).addToggle((toggle) =>
-            toggle.setValue(isEnabled).onChange(async (value) => {
+            toggle.setValue(isEnabled()).onChange(observe(async (value) => {
                 await onToggle(value);
                 this.display();
-            })
+            }))
         );
         // Remove default setting padding/border to fit in header
         toggleSetting.settingEl.style.border = "none";
@@ -286,7 +291,7 @@ class AssistantSettingsTab extends SearchableTab {
 
         const content = details.createEl("div");
 
-        if (isEnabled) {
+        if (isEnabled()) {
             renderBody(content);
         } else {
             content.createEl("i", { text: t("Feature is disabled.") });

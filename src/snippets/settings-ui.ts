@@ -1,3 +1,5 @@
+import { observe } from "../utils/settings/lifecycle";
+import { fieldsFor, settingsOf } from "../utils/settings/fields";
 import { rows, type Target } from "../setting-rows";
 import { Setting, TextAreaComponent } from "obsidian";
 import { SnippetsManager } from "./manager";
@@ -5,20 +7,14 @@ import { setAttributes } from "./util/setAttributes";
 import { t } from "../i18n/helpers";
 
 export function renderSnippetsSettings(containerEl: Target, manager: SnippetsManager) {
-    // We access settings via manager.settings which references plugin.settings.mySnippets
     const settings = manager.settings;
-
-    rows(containerEl).field(
-        "Show Status Bar Icon",
-        "Toggle the visibility of the snippets icon in the status bar.",
-        { type: "toggle" },
-        () => settings.showStatusBarIcon,
-        async (value) => {
-            settings.showStatusBarIcon = value;
-            await manager.saveSettings();
-            manager.updateStatusBar();
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
+        name: "Show Status Bar Icon",
+        desc: "Toggle the visibility of the snippets icon in the status bar.",
+        control: { type: "toggle" },
+        path: "mySnippets.showStatusBarIcon",
+        onChanged: () => manager.updateStatusBar()
+    });
 
     if ("field" in containerEl) {
         containerEl.custom(
@@ -38,37 +34,25 @@ export function renderSnippetsSettings(containerEl: Target, manager: SnippetsMan
         renderSnippetsList(snippetsSection.createDiv(), manager);
     }
 
-    rows(containerEl).field(
-        "Glass menu effect",
-        "Choose to change the background from the secondary background color of your theme to a glass background.",
-        { type: "toggle" },
-        () => settings.aestheticStyle,
-        async (value) => {
-            settings.aestheticStyle = value;
-            await manager.saveSettings();
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
+        name: "Glass menu effect",
+        desc: "Choose to change the background from the secondary background color of your theme to a glass background.",
+        control: { type: "toggle" },
+        path: "mySnippets.aestheticStyle"
+    });
 
-    rows(containerEl).field(
-        "Auto open new snippet",
-        "Choose whether or not to open CSS snippet files immeditaley after creating them. It will open in your default app.",
-        { type: "toggle" },
-        () => settings.openSnippetFile,
-        async (value) => {
-            settings.openSnippetFile = value;
-            await manager.saveSettings();
-        }
-    );
-    rows(containerEl).field(
-        "Set new snippet status",
-        "Choose whether or not to have newly created CSS snippet files toggled on automatically upon creation.",
-        { type: "toggle" },
-        () => settings.snippetEnabledStatus,
-        async (value) => {
-            settings.snippetEnabledStatus = value;
-            await manager.saveSettings();
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
+        name: "Auto open new snippet",
+        desc: "Choose whether or not to open CSS snippet files immeditaley after creating them. It will open in your default app.",
+        control: { type: "toggle" },
+        path: "mySnippets.openSnippetFile"
+    });
+    fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
+        name: "Set new snippet status",
+        desc: "Choose whether or not to have newly created CSS snippet files toggled on automatically upon creation.",
+        control: { type: "toggle" },
+        path: "mySnippets.snippetEnabledStatus"
+    });
 
     rows(containerEl).custom(
         "CSS snippet template",
@@ -84,10 +68,10 @@ export function renderSnippetsSettings(containerEl: Target, manager: SnippetsMan
                 style: "margin-top: 12px; width: 100%;  height: 32vh;",
                 class: "ms-css-editor"
             });
-            stylingTemplateContent.setValue(settings.stylingTemplate).onChange(async (value) => {
+            stylingTemplateContent.setValue(settings.stylingTemplate).onChange(observe(async (value) => {
                 settings.stylingTemplate = value;
                 await manager.saveSettings();
-            });
+            }));
         }
     );
 }

@@ -1,3 +1,4 @@
+import { observe } from "../utils/settings/lifecycle";
 import { rows, type Target } from "../setting-rows";
 import { DropdownComponent, Setting } from "obsidian";
 import { PluginsManager } from "./manager";
@@ -39,7 +40,7 @@ class PluginsSettingsView {
                     "Enable this if you want to have different settings depending whether you're using a desktop or mobile device. All of the settings below can be configured differently on desktop and mobile. You're currently using the {device} settings."
                 ).replace("{device}", this.manager.device)
             ).addToggle((toggle) => {
-                toggle.setValue(this.settings.dualConfigs).onChange(async (value) => {
+                toggle.setValue(this.settings.dualConfigs).onChange(observe(async (value) => {
                     this.settings.dualConfigs = value;
                     await this.manager.refreshDeviceConfiguration();
                     await this.manager.plugin.saveSettings();
@@ -49,7 +50,7 @@ class PluginsSettingsView {
                     }
                     this.containerEl.empty();
                     await this.display();
-                });
+                }));
             });
         });
 
@@ -62,7 +63,7 @@ class PluginsSettingsView {
         ).forEach(([key, name]) => {
             rows(containerEl).custom(name, undefined, (row) =>
                 row.addText((text) =>
-                    text.setValue(this.manager.deviceSettings[key].toString()).onChange(async (value) => {
+                    text.setValue(this.manager.deviceSettings[key].toString()).onChange(observe(async (value) => {
                         const parsed = Number(value);
                         if (!Number.isFinite(parsed) || parsed < 0) {
                             text.setValue(this.manager.deviceSettings[key].toString());
@@ -70,7 +71,7 @@ class PluginsSettingsView {
                         }
                         this.manager.deviceSettings[key] = Number(parsed.toFixed(3));
                         await this.manager.plugin.saveSettings();
-                    })
+                    }))
                 )
             );
         });
@@ -81,10 +82,10 @@ class PluginsSettingsView {
                 this.addDelayOptions(dropdown);
                 dropdown
                     .setValue(this.manager.deviceSettings.defaultStartupType || "")
-                    .onChange(async (value: string) => {
+                    .onChange(observe(async (value: string) => {
                         this.manager.deviceSettings.defaultStartupType = isLoadingMethod(value) ? value : null;
                         await this.manager.plugin.saveSettings();
-                    });
+                    }));
             });
         });
 
@@ -104,7 +105,7 @@ class PluginsSettingsView {
             row.addDropdown((dropdown) => {
                 dropdown.addOption("", t("Set all plugins to be:"));
                 this.addDelayOptions(dropdown);
-                dropdown.onChange(async (value: string) => {
+                dropdown.onChange(observe(async (value: string) => {
                     if (!isLoadingMethod(value)) return;
                     const pluginIds = this.manager.manifests.map((plugin) => plugin.id);
                     pluginIds.forEach((pluginId) => {
@@ -116,7 +117,7 @@ class PluginsSettingsView {
                     for (const pluginId of pluginIds) {
                         await this.manager.setPluginStartup(pluginId);
                     }
-                });
+                }));
             });
         });
 

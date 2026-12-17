@@ -1,3 +1,4 @@
+import { reportApplyError } from "../../utils/settings/lifecycle";
 import { App, WorkspaceLeaf, WorkspaceItem, setIcon, debounce, EventRef } from "obsidian";
 import AssistantPlugin from "../../main";
 import { SidebarBinding } from "../../settings";
@@ -365,7 +366,7 @@ export class ContextualSplitFeature {
 
                     if (binding.splitRatio !== dim) {
                         binding.splitRatio = dim;
-                        this.plugin.saveSettings();
+                        void this.plugin.saveSettings().catch(reportApplyError);
                     }
                 }
             }

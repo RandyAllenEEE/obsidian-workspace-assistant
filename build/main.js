@@ -38,257 +38,119 @@ __export(main_exports, {
   default: () => AssistantPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian18 = require("obsidian");
 
-// src/settings.ts
-var LoadingMethod = /* @__PURE__ */ ((LoadingMethod2) => {
-  LoadingMethod2["disabled"] = "disabled";
-  LoadingMethod2["instant"] = "instant";
-  LoadingMethod2["short"] = "short";
-  LoadingMethod2["long"] = "long";
-  return LoadingMethod2;
-})(LoadingMethod || {});
-function isLoadingMethod(value) {
-  return Object.values(LoadingMethod).includes(value);
-}
-function deepClone(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function recordOrEmpty(value) {
-  return isRecord(value) ? value : {};
-}
-function numberOrDefault(value, fallback, min) {
-  const parsed = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  if (min !== void 0 && parsed < min) return fallback;
-  return parsed;
-}
-function normalizeSplitRatio(binding) {
-  if (binding.splitRatio === void 0) return;
-  binding.splitRatio = Math.round(binding.splitRatio);
-  if (binding.splitRatio < 10) binding.splitRatio = 10;
-  if (binding.splitRatio > 90) binding.splitRatio = 90;
-}
-function normalizeBinding(input) {
-  if (!isRecord(input)) return null;
-  if (typeof input.masterId !== "string" || typeof input.slaveId !== "string") return null;
-  if (!input.masterId || !input.slaveId) return null;
-  const binding = {
-    masterId: input.masterId,
-    slaveId: input.slaveId
-  };
-  if (typeof input.groupSvg === "string") binding.groupSvg = input.groupSvg;
-  if (typeof input.groupName === "string") binding.groupName = input.groupName;
-  const splitRatio = Number(input.splitRatio);
-  if (Number.isFinite(splitRatio)) {
-    binding.splitRatio = splitRatio;
-    normalizeSplitRatio(binding);
-  }
-  return binding;
-}
-function normalizePluginSettings(input) {
-  if (!isRecord(input)) return null;
-  return isLoadingMethod(input.startupType) ? { startupType: input.startupType } : null;
-}
-function createDefaultFoldersSettings() {
-  return {
-    enabled: true,
-    areFoldersHidden: true,
-    matchCaseInsensitive: true,
-    addHiddenFoldersToObsidianIgnoreList: false,
-    hideBottomStatusBarIndicatorText: false,
-    enableCompatQuickExplorer: false,
-    attachmentFolderNames: ["attachments"]
-  };
-}
-function createDefaultDeviceSettings() {
-  return {
-    shortDelaySeconds: 5,
-    longDelaySeconds: 15,
-    delayBetweenPlugins: 40,
-    defaultStartupType: null,
-    showDescriptions: true,
-    enableDependencies: false,
-    plugins: {}
-  };
-}
-function createDefaultPluginsSettings() {
-  return {
-    enabled: true,
-    dualConfigs: false,
-    showConsoleLog: false,
-    desktop: createDefaultDeviceSettings()
-  };
-}
-function createDefaultStatusBarSettings() {
-  return {
-    enabled: true,
-    status: {},
-    version: "0.0.1"
-  };
-}
-function createDefaultSnippetsSettings() {
-  return {
-    aestheticStyle: false,
-    snippetViewPosition: "left",
-    openSnippetFile: true,
-    stylingTemplate: "",
-    snippetEnabledStatus: false,
-    showStatusBarIcon: true,
-    enabled: true
-  };
-}
-function createDefaultSideBarSettings() {
-  return {
-    enabled: true,
-    autoHide: {
-      enabled: true,
-      leftSidebar: true,
-      rightSidebar: true,
-      syncLeftRight: true,
-      enforceSameDelay: true,
-      sidebarDelay: 500,
-      sidebarExpandDelay: 200,
-      leftSideBarPixelTrigger: 40,
-      rightSideBarPixelTrigger: 40,
-      overlayMode: false,
-      expandCollapseSpeed: 300,
-      leftSidebarMaxWidth: 350,
-      rightSidebarMaxWidth: 350
-    },
-    ribbon: {
-      enabled: true,
-      ribbonDisplayDelay: 1e3,
-      elements: {}
-    },
-    tabs: {
-      enabled: true,
-      elements: {},
-      bindings: []
-    }
-  };
-}
-function createDefaultSettings() {
-  return {
-    myPlugins: createDefaultPluginsSettings(),
-    myFolders: createDefaultFoldersSettings(),
-    mySideBar: createDefaultSideBarSettings(),
-    myStatusBar: createDefaultStatusBarSettings(),
-    mySnippets: createDefaultSnippetsSettings()
-  };
-}
-var DEFAULT_MY_FOLDERS_SETTINGS = createDefaultFoldersSettings();
-var DEFAULT_DEVICE_SETTINGS = createDefaultDeviceSettings();
-var DEFAULT_MY_PLUGINS_SETTINGS = createDefaultPluginsSettings();
-var DEFAULT_STATUS_BAR_SETTINGS = createDefaultStatusBarSettings();
-var DEFAULT_MY_SNIPPETS_SETTINGS = createDefaultSnippetsSettings();
-var DEFAULT_MY_SIDEBAR_SETTINGS = createDefaultSideBarSettings();
-var DEFAULT_SETTINGS = createDefaultSettings();
-function migrateSettingsData(data) {
-  if (!data || typeof data !== "object") return data;
-  if (data.myStatusBar) {
-    delete data.myStatusBar.presets;
-    delete data.myStatusBar.activePreset;
-    delete data.myStatusBar.activeFullscreenPreset;
-    delete data.myStatusBar.separateFullscreenPreset;
-    delete data.myStatusBar.presetsOrder;
-  }
-  delete data.statusBar;
-  delete data.statusBarOrganizer;
-  return data;
-}
-function normalizeDeviceSettings(input) {
-  const defaults = createDefaultDeviceSettings();
-  const source = isRecord(input) ? input : {};
-  const settings = Object.assign(defaults, source);
-  settings.shortDelaySeconds = numberOrDefault(settings.shortDelaySeconds, defaults.shortDelaySeconds, 0);
-  settings.longDelaySeconds = numberOrDefault(settings.longDelaySeconds, defaults.longDelaySeconds, 0);
-  settings.delayBetweenPlugins = numberOrDefault(settings.delayBetweenPlugins, defaults.delayBetweenPlugins, 0);
-  settings.defaultStartupType = isLoadingMethod(settings.defaultStartupType) ? settings.defaultStartupType : null;
-  settings.plugins = {};
-  Object.entries(recordOrEmpty(source.plugins)).forEach(([pluginId, value]) => {
-    const pluginSettings = normalizePluginSettings(value);
-    if (pluginSettings) settings.plugins[pluginId] = pluginSettings;
-  });
-  return settings;
-}
-function normalizeSettings(loadedData) {
-  const data = isRecord(loadedData) ? migrateSettingsData(deepClone(loadedData)) : {};
-  const settings = createDefaultSettings();
-  const myFolders = recordOrEmpty(data.myFolders);
-  const myPlugins = recordOrEmpty(data.myPlugins);
-  const myStatusBar = recordOrEmpty(data.myStatusBar);
-  const mySnippets = recordOrEmpty(data.mySnippets);
-  const mySideBar = recordOrEmpty(data.mySideBar);
-  settings.myFolders = Object.assign(settings.myFolders, myFolders);
-  if (!Array.isArray(settings.myFolders.attachmentFolderNames)) {
-    settings.myFolders.attachmentFolderNames = createDefaultFoldersSettings().attachmentFolderNames;
-  }
-  settings.myPlugins = Object.assign(settings.myPlugins, myPlugins);
-  settings.myPlugins.desktop = normalizeDeviceSettings(myPlugins.desktop);
-  if (isRecord(myPlugins.mobile)) {
-    settings.myPlugins.mobile = normalizeDeviceSettings(myPlugins.mobile);
-  } else {
-    delete settings.myPlugins.mobile;
-  }
-  settings.myStatusBar = Object.assign(settings.myStatusBar, myStatusBar);
-  settings.myStatusBar.status = Object.assign({}, recordOrEmpty(myStatusBar.status));
-  settings.mySnippets = Object.assign(settings.mySnippets, mySnippets);
-  settings.mySideBar = Object.assign(settings.mySideBar, mySideBar);
-  const autoHide = recordOrEmpty(mySideBar.autoHide);
-  const ribbon = recordOrEmpty(mySideBar.ribbon);
-  const tabs = recordOrEmpty(mySideBar.tabs);
-  settings.mySideBar.autoHide = Object.assign(createDefaultSideBarSettings().autoHide, autoHide);
-  settings.mySideBar.ribbon = Object.assign(createDefaultSideBarSettings().ribbon, ribbon);
-  settings.mySideBar.ribbon.elements = Object.assign({}, recordOrEmpty(ribbon.elements));
-  settings.mySideBar.tabs = Object.assign(createDefaultSideBarSettings().tabs, tabs);
-  settings.mySideBar.tabs.elements = Object.assign({}, recordOrEmpty(tabs.elements));
-  settings.mySideBar.tabs.bindings = Array.isArray(tabs.bindings) ? tabs.bindings.map(normalizeBinding).filter((binding) => binding !== null) : [];
-  return settings;
-}
-
-// src/folders/manager.ts
+// src/utils/settings/lifecycle.ts
 var import_obsidian = require("obsidian");
 
-// src/folders/compat.ts
-function getFolderNameWithoutPrefix(folderName) {
-  if (folderName.toLowerCase().startsWith("endswith::")) {
-    return folderName.substring("endsWith::".length).trim();
-  } else if (folderName.toLowerCase().startsWith("startswith::")) {
-    return folderName.substring("startsWith::".length).trim();
-  } else {
-    return folderName;
-  }
+// src/utils/settings/save-queue.ts
+function batch() {
+  let resolve;
+  let reject;
+  const promise = new Promise((ok, fail) => {
+    resolve = ok;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
 }
-var CompatQuickExplorer = {
-  getAdditionalDocumentSelectorStringForFolder: function(folderName, pluginSettings) {
-    if (folderName.toLowerCase().startsWith("endswith::")) {
-      return `.is-qe-folder[data-file-path$="${getFolderNameWithoutPrefix(folderName)}"${pluginSettings.matchCaseInsensitive ? " i" : ""}]`;
-    } else if (folderName.toLowerCase().startsWith("startswith::")) {
-      return `.is-qe-folder[data-file-path^="${getFolderNameWithoutPrefix(folderName)}"${pluginSettings.matchCaseInsensitive ? " i" : ""}], .is-qe-folder[data-file-path*="/${getFolderNameWithoutPrefix(folderName)}"${pluginSettings.matchCaseInsensitive ? " i" : ""}]`;
+var SaveQueue = class {
+  constructor(snapshot, persist, report, clone = (value) => JSON.parse(JSON.stringify(value))) {
+    this.snapshot = snapshot;
+    this.persist = persist;
+    this.report = report;
+    this.clone = clone;
+    this.revision = 0;
+    this.saved = 0;
+    this.retried = -1;
+    this.closed = false;
+    this.retryReported = false;
+  }
+  isClosed() {
+    return this.closed;
+  }
+  hasPendingChanges() {
+    return this.revision !== this.saved;
+  }
+  request(delay = 0) {
+    var _a;
+    if (this.closed)
+      return Promise.reject(new SaveError());
+    this.revision++;
+    const next = (_a = this.pending) != null ? _a : this.pending = batch();
+    this.cancelTimer();
+    if (delay > 0) {
+      this.timer = setTimeout(() => {
+        this.timer = void 0;
+        this.start();
+      }, delay);
     } else {
-      return `.is-qe-folder[data-file-path$="/${folderName.trim()}"${pluginSettings.matchCaseInsensitive ? " i" : ""}], .is-qe-folder[data-file-path="${folderName.trim()}"${pluginSettings.matchCaseInsensitive ? " i" : ""}]`;
+      this.start();
     }
-  },
-  shouldMutationRecordTriggerFolderReProcessing: (record) => {
-    var _a, _b;
-    for (const addedNode of record.addedNodes) {
-      if (!addedNode.tagName) continue;
-      if (addedNode.classList.contains("qe-popup-menu")) {
-        const firstQePopUpMenu = document.getElementsByClassName("qe-popup-menu")[0];
-        if (!firstQePopUpMenu) return true;
-        firstQePopUpMenu.style.top = "";
-        firstQePopUpMenu.style.bottom = "1.7rem";
-        return true;
-      }
+    return next.promise;
+  }
+  flush() {
+    var _a;
+    this.cancelTimer();
+    if (!this.hasPendingChanges())
+      return Promise.resolve();
+    if (!this.pending && !this.active) {
+      if (this.retried === this.revision)
+        return Promise.reject(this.failure);
+      this.retried = this.revision;
+      this.pending = batch();
     }
-    if ((_b = (_a = record.target) == null ? void 0 : _a.parentElement) == null ? void 0 : _b.classList.contains("is-qe-folder")) {
-      return true;
+    const last = (_a = this.pending) != null ? _a : this.active;
+    this.start();
+    if (!last)
+      return Promise.resolve();
+    const target = this.revision;
+    return last.promise.catch((error) => {
+      if (this.revision === target && (this.retried !== target || this.active))
+        return this.flush();
+      throw error;
+    });
+  }
+  stop() {
+    this.closed = true;
+    return this.flush();
+  }
+  cancelTimer() {
+    if (this.timer !== void 0)
+      clearTimeout(this.timer);
+    this.timer = void 0;
+  }
+  start() {
+    if (this.active || !this.pending || this.timer !== void 0)
+      return;
+    this.active = this.pending;
+    this.pending = void 0;
+    void this.run(this.active, this.revision);
+  }
+  async run(current, revision) {
+    var _a;
+    try {
+      await this.persist(this.clone(this.snapshot()));
+      this.saved = revision;
+      this.failure = void 0;
+      this.retryReported = false;
+      current.resolve();
+    } catch (e) {
+      const retry = this.retried === revision;
+      const notify = !this.failure || retry && !this.retryReported;
+      if (retry)
+        this.retryReported = true;
+      this.failure = new SaveError();
+      current.reject(this.failure);
+      if (notify)
+        (_a = this.report) == null ? void 0 : _a.call(this, retry);
+    } finally {
+      this.active = void 0;
+      this.start();
     }
-    return false;
+  }
+};
+var SaveError = class extends Error {
+  constructor() {
+    super("Settings could not be saved");
   }
 };
 
@@ -697,7 +559,8 @@ function interfaceLanguage() {
   try {
     const api = obsidian;
     const language = (_a = api.getLanguage) == null ? void 0 : _a.call(api);
-    if (language) return language;
+    if (language)
+      return language;
   } catch (e) {
   }
   try {
@@ -713,6 +576,317 @@ function t(str) {
   const locale = /^zh(?:[-_]|$)/i.test(language) ? zh_default : en_default;
   return locale[key] || en_default[key] || str;
 }
+
+// src/utils/settings/lifecycle.ts
+function message(kind) {
+  const zh = /^zh(?:[-_]|$)/i.test(interfaceLanguage());
+  if (kind === "apply")
+    return zh ? "\u5E94\u7528\u8BBE\u7F6E\u65F6\u51FA\u9519\uFF0C\u8BF7\u68C0\u67E5\u5F53\u524D\u529F\u80FD\u72B6\u6001\u3002" : "Could not apply settings. Check the feature state.";
+  if (kind === "retry")
+    return zh ? "\u8BBE\u7F6E\u91CD\u8BD5\u4FDD\u5B58\u5931\u8D25\uFF0C\u4FEE\u6539\u5C1A\u672A\u5199\u5165\u3002" : "Settings are still unsaved after retrying.";
+  return zh ? "\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\u3002\u4E0B\u6B21\u4FEE\u6539\u6216\u5173\u95ED\u8BBE\u7F6E\u65F6\u5C06\u91CD\u8BD5\u3002" : "Settings could not be saved. Will retry on edit or close.";
+}
+function reportApplyError(error) {
+  if (!(error instanceof SaveError))
+    new import_obsidian.Notice(message("apply"));
+}
+function handleChange(action) {
+  try {
+    void Promise.resolve(action()).catch(reportApplyError);
+  } catch (error) {
+    reportApplyError(error);
+  }
+}
+function settingsWriter(owner, snapshot, persist, clone) {
+  return new SaveQueue(
+    snapshot,
+    persist,
+    (retry) => {
+      new import_obsidian.Notice(owner.manifest.name + " \xB7 " + message(retry ? "retry" : "save"));
+    },
+    clone
+  );
+}
+function watchExit(owner, queue) {
+  owner.registerEvent(
+    owner.app.workspace.on("quit", (tasks) => {
+      tasks.addPromise(queue.flush().catch(reportApplyError));
+    })
+  );
+}
+function observe(action) {
+  return (...args) => action(...args).catch(reportApplyError);
+}
+
+// src/main.ts
+var import_obsidian19 = require("obsidian");
+
+// src/settings.ts
+var LoadingMethod = /* @__PURE__ */ ((LoadingMethod2) => {
+  LoadingMethod2["disabled"] = "disabled";
+  LoadingMethod2["instant"] = "instant";
+  LoadingMethod2["short"] = "short";
+  LoadingMethod2["long"] = "long";
+  return LoadingMethod2;
+})(LoadingMethod || {});
+function isLoadingMethod(value) {
+  return Object.values(LoadingMethod).includes(value);
+}
+function deepClone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function recordOrEmpty(value) {
+  return isRecord(value) ? value : {};
+}
+function numberOrDefault(value, fallback, min) {
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(parsed))
+    return fallback;
+  if (min !== void 0 && parsed < min)
+    return fallback;
+  return parsed;
+}
+function normalizeSplitRatio(binding) {
+  if (binding.splitRatio === void 0)
+    return;
+  binding.splitRatio = Math.round(binding.splitRatio);
+  if (binding.splitRatio < 10)
+    binding.splitRatio = 10;
+  if (binding.splitRatio > 90)
+    binding.splitRatio = 90;
+}
+function normalizeBinding(input) {
+  if (!isRecord(input))
+    return null;
+  if (typeof input.masterId !== "string" || typeof input.slaveId !== "string")
+    return null;
+  if (!input.masterId || !input.slaveId)
+    return null;
+  const binding = {
+    masterId: input.masterId,
+    slaveId: input.slaveId
+  };
+  if (typeof input.groupSvg === "string")
+    binding.groupSvg = input.groupSvg;
+  if (typeof input.groupName === "string")
+    binding.groupName = input.groupName;
+  const splitRatio = Number(input.splitRatio);
+  if (Number.isFinite(splitRatio)) {
+    binding.splitRatio = splitRatio;
+    normalizeSplitRatio(binding);
+  }
+  return binding;
+}
+function normalizePluginSettings(input) {
+  if (!isRecord(input))
+    return null;
+  return isLoadingMethod(input.startupType) ? { startupType: input.startupType } : null;
+}
+function createDefaultFoldersSettings() {
+  return {
+    enabled: true,
+    areFoldersHidden: true,
+    matchCaseInsensitive: true,
+    addHiddenFoldersToObsidianIgnoreList: false,
+    hideBottomStatusBarIndicatorText: false,
+    enableCompatQuickExplorer: false,
+    attachmentFolderNames: ["attachments"]
+  };
+}
+function createDefaultDeviceSettings() {
+  return {
+    shortDelaySeconds: 5,
+    longDelaySeconds: 15,
+    delayBetweenPlugins: 40,
+    defaultStartupType: null,
+    showDescriptions: true,
+    enableDependencies: false,
+    plugins: {}
+  };
+}
+function createDefaultPluginsSettings() {
+  return {
+    enabled: true,
+    dualConfigs: false,
+    showConsoleLog: false,
+    desktop: createDefaultDeviceSettings()
+  };
+}
+function createDefaultStatusBarSettings() {
+  return {
+    enabled: true,
+    status: {},
+    version: "0.0.1"
+  };
+}
+function createDefaultSnippetsSettings() {
+  return {
+    aestheticStyle: false,
+    snippetViewPosition: "left",
+    openSnippetFile: true,
+    stylingTemplate: "",
+    snippetEnabledStatus: false,
+    showStatusBarIcon: true,
+    enabled: true
+  };
+}
+function createDefaultSideBarSettings() {
+  return {
+    enabled: true,
+    autoHide: {
+      enabled: true,
+      leftSidebar: true,
+      rightSidebar: true,
+      syncLeftRight: true,
+      enforceSameDelay: true,
+      sidebarDelay: 500,
+      sidebarExpandDelay: 200,
+      leftSideBarPixelTrigger: 40,
+      rightSideBarPixelTrigger: 40,
+      overlayMode: false,
+      expandCollapseSpeed: 300,
+      leftSidebarMaxWidth: 350,
+      rightSidebarMaxWidth: 350
+    },
+    ribbon: {
+      enabled: true,
+      ribbonDisplayDelay: 1e3,
+      elements: {}
+    },
+    tabs: {
+      enabled: true,
+      elements: {},
+      bindings: []
+    }
+  };
+}
+function createDefaultSettings() {
+  return {
+    myPlugins: createDefaultPluginsSettings(),
+    myFolders: createDefaultFoldersSettings(),
+    mySideBar: createDefaultSideBarSettings(),
+    myStatusBar: createDefaultStatusBarSettings(),
+    mySnippets: createDefaultSnippetsSettings()
+  };
+}
+var DEFAULT_MY_FOLDERS_SETTINGS = createDefaultFoldersSettings();
+var DEFAULT_DEVICE_SETTINGS = createDefaultDeviceSettings();
+var DEFAULT_MY_PLUGINS_SETTINGS = createDefaultPluginsSettings();
+var DEFAULT_STATUS_BAR_SETTINGS = createDefaultStatusBarSettings();
+var DEFAULT_MY_SNIPPETS_SETTINGS = createDefaultSnippetsSettings();
+var DEFAULT_MY_SIDEBAR_SETTINGS = createDefaultSideBarSettings();
+var DEFAULT_SETTINGS = createDefaultSettings();
+function migrateSettingsData(data) {
+  if (!data || typeof data !== "object")
+    return data;
+  if (data.myStatusBar) {
+    delete data.myStatusBar.presets;
+    delete data.myStatusBar.activePreset;
+    delete data.myStatusBar.activeFullscreenPreset;
+    delete data.myStatusBar.separateFullscreenPreset;
+    delete data.myStatusBar.presetsOrder;
+  }
+  delete data.statusBar;
+  delete data.statusBarOrganizer;
+  return data;
+}
+function normalizeDeviceSettings(input) {
+  const defaults = createDefaultDeviceSettings();
+  const source = isRecord(input) ? input : {};
+  const settings = Object.assign(defaults, source);
+  settings.shortDelaySeconds = numberOrDefault(settings.shortDelaySeconds, defaults.shortDelaySeconds, 0);
+  settings.longDelaySeconds = numberOrDefault(settings.longDelaySeconds, defaults.longDelaySeconds, 0);
+  settings.delayBetweenPlugins = numberOrDefault(settings.delayBetweenPlugins, defaults.delayBetweenPlugins, 0);
+  settings.defaultStartupType = isLoadingMethod(settings.defaultStartupType) ? settings.defaultStartupType : null;
+  settings.plugins = {};
+  Object.entries(recordOrEmpty(source.plugins)).forEach(([pluginId, value]) => {
+    const pluginSettings = normalizePluginSettings(value);
+    if (pluginSettings)
+      settings.plugins[pluginId] = pluginSettings;
+  });
+  return settings;
+}
+function normalizeSettings(loadedData) {
+  const data = isRecord(loadedData) ? migrateSettingsData(deepClone(loadedData)) : {};
+  const settings = createDefaultSettings();
+  const myFolders = recordOrEmpty(data.myFolders);
+  const myPlugins = recordOrEmpty(data.myPlugins);
+  const myStatusBar = recordOrEmpty(data.myStatusBar);
+  const mySnippets = recordOrEmpty(data.mySnippets);
+  const mySideBar = recordOrEmpty(data.mySideBar);
+  settings.myFolders = Object.assign(settings.myFolders, myFolders);
+  if (!Array.isArray(settings.myFolders.attachmentFolderNames)) {
+    settings.myFolders.attachmentFolderNames = createDefaultFoldersSettings().attachmentFolderNames;
+  }
+  settings.myPlugins = Object.assign(settings.myPlugins, myPlugins);
+  settings.myPlugins.desktop = normalizeDeviceSettings(myPlugins.desktop);
+  if (isRecord(myPlugins.mobile)) {
+    settings.myPlugins.mobile = normalizeDeviceSettings(myPlugins.mobile);
+  } else {
+    delete settings.myPlugins.mobile;
+  }
+  settings.myStatusBar = Object.assign(settings.myStatusBar, myStatusBar);
+  settings.myStatusBar.status = Object.assign({}, recordOrEmpty(myStatusBar.status));
+  settings.mySnippets = Object.assign(settings.mySnippets, mySnippets);
+  settings.mySideBar = Object.assign(settings.mySideBar, mySideBar);
+  const autoHide = recordOrEmpty(mySideBar.autoHide);
+  const ribbon = recordOrEmpty(mySideBar.ribbon);
+  const tabs = recordOrEmpty(mySideBar.tabs);
+  settings.mySideBar.autoHide = Object.assign(createDefaultSideBarSettings().autoHide, autoHide);
+  settings.mySideBar.ribbon = Object.assign(createDefaultSideBarSettings().ribbon, ribbon);
+  settings.mySideBar.ribbon.elements = Object.assign({}, recordOrEmpty(ribbon.elements));
+  settings.mySideBar.tabs = Object.assign(createDefaultSideBarSettings().tabs, tabs);
+  settings.mySideBar.tabs.elements = Object.assign({}, recordOrEmpty(tabs.elements));
+  settings.mySideBar.tabs.bindings = Array.isArray(tabs.bindings) ? tabs.bindings.map(normalizeBinding).filter((binding) => binding !== null) : [];
+  return settings;
+}
+
+// src/folders/manager.ts
+var import_obsidian2 = require("obsidian");
+
+// src/folders/compat.ts
+function getFolderNameWithoutPrefix(folderName) {
+  if (folderName.toLowerCase().startsWith("endswith::")) {
+    return folderName.substring("endsWith::".length).trim();
+  } else if (folderName.toLowerCase().startsWith("startswith::")) {
+    return folderName.substring("startsWith::".length).trim();
+  } else {
+    return folderName;
+  }
+}
+var CompatQuickExplorer = {
+  getAdditionalDocumentSelectorStringForFolder: function(folderName, pluginSettings) {
+    if (folderName.toLowerCase().startsWith("endswith::")) {
+      return `.is-qe-folder[data-file-path$="${getFolderNameWithoutPrefix(folderName)}"${pluginSettings.matchCaseInsensitive ? " i" : ""}]`;
+    } else if (folderName.toLowerCase().startsWith("startswith::")) {
+      return `.is-qe-folder[data-file-path^="${getFolderNameWithoutPrefix(folderName)}"${pluginSettings.matchCaseInsensitive ? " i" : ""}], .is-qe-folder[data-file-path*="/${getFolderNameWithoutPrefix(folderName)}"${pluginSettings.matchCaseInsensitive ? " i" : ""}]`;
+    } else {
+      return `.is-qe-folder[data-file-path$="/${folderName.trim()}"${pluginSettings.matchCaseInsensitive ? " i" : ""}], .is-qe-folder[data-file-path="${folderName.trim()}"${pluginSettings.matchCaseInsensitive ? " i" : ""}]`;
+    }
+  },
+  shouldMutationRecordTriggerFolderReProcessing: (record) => {
+    var _a, _b;
+    for (const addedNode of record.addedNodes) {
+      if (!addedNode.tagName)
+        continue;
+      if (addedNode.classList.contains("qe-popup-menu")) {
+        const firstQePopUpMenu = document.getElementsByClassName("qe-popup-menu")[0];
+        if (!firstQePopUpMenu)
+          return true;
+        firstQePopUpMenu.style.top = "";
+        firstQePopUpMenu.style.bottom = "1.7rem";
+        return true;
+      }
+    }
+    if ((_b = (_a = record.target) == null ? void 0 : _a.parentElement) == null ? void 0 : _b.classList.contains("is-qe-folder")) {
+      return true;
+    }
+    return false;
+  }
+};
 
 // src/utils/lifecycle.ts
 var LifecycleScope = class {
@@ -744,10 +918,12 @@ var LifecycleScope = class {
     this.cleanups.push(cleanup);
   }
   setTimer(callback, delay) {
-    if (this.disposed) return null;
+    if (this.disposed)
+      return null;
     let timer = window.setTimeout(() => {
       timer = null;
-      if (!this.disposed) callback();
+      if (!this.disposed)
+        callback();
     }, delay);
     this.add(() => {
       if (timer !== null) {
@@ -758,7 +934,8 @@ var LifecycleScope = class {
     return timer;
   }
   observe(observer, target, options) {
-    if (this.disposed) return;
+    if (this.disposed)
+      return;
     observer.observe(target, options);
     this.add(() => observer.disconnect());
   }
@@ -766,12 +943,14 @@ var LifecycleScope = class {
     this.add(() => owner.offref(ref));
   }
   dom(target, type, listener, options) {
-    if (this.disposed) return;
+    if (this.disposed)
+      return;
     target.addEventListener(type, listener, options);
     this.add(() => target.removeEventListener(type, listener, options));
   }
   dispose() {
-    if (this.disposed) return;
+    if (this.disposed)
+      return;
     this.disposed = true;
     const cleanups = this.cleanups.splice(0).reverse();
     cleanups.forEach((cleanup) => {
@@ -799,20 +978,24 @@ var FoldersManager = class {
     this.scope = new LifecycleScope();
     this.folderStyleSnapshots = /* @__PURE__ */ new Map();
     this.isLoaded = false;
-    this.processFolders = (0, import_obsidian.debounce)(async (recheckPreviouslyHiddenFolders) => {
-      if (!this.isLoaded || !this.settings.enabled) return;
+    this.processFolders = (0, import_obsidian2.debounce)(async (recheckPreviouslyHiddenFolders) => {
+      if (!this.isLoaded || !this.settings.enabled)
+        return;
       if (recheckPreviouslyHiddenFolders) {
         this.restoreProcessedFolders();
       }
-      if (this.settings.attachmentFolderNames.length === 0) return;
+      if (this.settings.attachmentFolderNames.length === 0)
+        return;
       this.settings.attachmentFolderNames.forEach((folderName) => {
         var _a, _b;
-        if (getFolderNameWithoutPrefix(folderName) === "") return;
+        if (getFolderNameWithoutPrefix(folderName) === "")
+          return;
         const selectorString = [
           this.getQuerySelectorStringForFolderName(folderName),
           this.settings.enableCompatQuickExplorer ? (_b = (_a = CompatQuickExplorer).getAdditionalDocumentSelectorStringForFolder) == null ? void 0 : _b.call(_a, folderName, this.settings) : null
         ].filter((o) => o != null).join(", ");
-        if (!selectorString) return;
+        if (!selectorString)
+          return;
         try {
           const folderElements = document.querySelectorAll(selectorString);
           folderElements.forEach((folder) => {
@@ -857,7 +1040,7 @@ var FoldersManager = class {
     this.settings.areFoldersHidden = !this.settings.areFoldersHidden;
     if (this.ribbonIconButton) {
       this.ribbonIconButton.ariaLabel = this.settings.areFoldersHidden ? t("Show hidden folders") : t("Hide hidden folders again");
-      (0, import_obsidian.setIcon)(this.ribbonIconButton, this.settings.areFoldersHidden ? "eye" : "eye-off");
+      (0, import_obsidian2.setIcon)(this.ribbonIconButton, this.settings.areFoldersHidden ? "eye" : "eye-off");
     }
     if (this.statusBarItem) {
       this.statusBarItem.setText(this.settings.areFoldersHidden ? t("Configured folders are hidden") : "");
@@ -869,7 +1052,7 @@ var FoldersManager = class {
   updateUI() {
     if (this.ribbonIconButton) {
       this.ribbonIconButton.ariaLabel = this.settings.areFoldersHidden ? t("Show hidden folders") : t("Hide hidden folders again");
-      (0, import_obsidian.setIcon)(this.ribbonIconButton, this.settings.areFoldersHidden ? "eye" : "eye-off");
+      (0, import_obsidian2.setIcon)(this.ribbonIconButton, this.settings.areFoldersHidden ? "eye" : "eye-off");
     }
     if (this.statusBarItem) {
       this.statusBarItem.setText(this.settings.areFoldersHidden ? t("Configured folders are hidden") : "");
@@ -887,13 +1070,16 @@ var FoldersManager = class {
   }
   async updateObsidianIgnoreList(processFeatureDisabling) {
     var _a;
-    if (!this.settings.addHiddenFoldersToObsidianIgnoreList && !processFeatureDisabling) return;
+    if (!this.settings.addHiddenFoldersToObsidianIgnoreList && !processFeatureDisabling)
+      return;
     let ignoreList = (_a = this.app.vault.getConfig("userIgnoreFilters")) != null ? _a : [];
     if (this.settings.areFoldersHidden && !processFeatureDisabling) {
       this.settings.attachmentFolderNames.forEach((folderName) => {
-        if (getFolderNameWithoutPrefix(folderName).trim() === "") return;
+        if (getFolderNameWithoutPrefix(folderName).trim() === "")
+          return;
         const regExp = this.createIgnoreListRegExpForFolderName(folderName);
-        if (ignoreList.includes(regExp)) return;
+        if (ignoreList.includes(regExp))
+          return;
         ignoreList.push(regExp);
       });
     } else {
@@ -911,18 +1097,21 @@ var FoldersManager = class {
     this.app.vault.trigger("config-changed");
   }
   createBottomStatusBarIndicatorTextItem() {
-    if (this.statusBarItem) return;
+    if (this.statusBarItem)
+      return;
     this.statusBarItem = this.plugin.addStatusBarItem();
     this.statusBarItem.setText(this.settings.areFoldersHidden ? t("Configured folders are hidden") : "");
   }
   scheduleProcessFolders(delay, recheckPreviouslyHiddenFolders) {
     this.scope.setTimer(() => {
-      if (!this.isLoaded) return;
+      if (!this.isLoaded)
+        return;
       this.processFolders(recheckPreviouslyHiddenFolders);
     }, delay);
   }
   rememberFolderStyles(folder) {
-    if (this.folderStyleSnapshots.has(folder)) return;
+    if (this.folderStyleSnapshots.has(folder))
+      return;
     this.folderStyleSnapshots.set(folder, {
       height: folder.style.height,
       display: folder.style.display,
@@ -944,8 +1133,10 @@ var FoldersManager = class {
     this.folderStyleSnapshots.clear();
   }
   async onload() {
-    if (this.isLoaded) return;
-    if (!this.settings.enabled) return;
+    if (this.isLoaded)
+      return;
+    if (!this.settings.enabled)
+      return;
     this.isLoaded = true;
     this.scope.reset();
     console.log(t("Loading MyFolders module"));
@@ -973,11 +1164,14 @@ var FoldersManager = class {
         if (feClasses.some((c) => {
           var _a2, _b2;
           return (_b2 = (_a2 = record.target) == null ? void 0 : _a2.parentElement) == null ? void 0 : _b2.classList.contains(c);
-        })) return true;
-        if (this.settings.enableCompatQuickExplorer && ((_b = (_a = CompatQuickExplorer).shouldMutationRecordTriggerFolderReProcessing) == null ? void 0 : _b.call(_a, record))) return true;
+        }))
+          return true;
+        if (this.settings.enableCompatQuickExplorer && ((_b = (_a = CompatQuickExplorer).shouldMutationRecordTriggerFolderReProcessing) == null ? void 0 : _b.call(_a, record)))
+          return true;
         return false;
       });
-      if (!shouldTriggerProcessFolders) return;
+      if (!shouldTriggerProcessFolders)
+        return;
       this.processFolders();
     });
     this.scope.add(() => {
@@ -1001,15 +1195,19 @@ var FoldersManager = class {
       }
     } else {
       this.app.workspace.onLayoutReady(() => {
-        if (!this.scope.isCurrent(loadToken)) return;
-        if (!this.isLoaded || !this.settings.areFoldersHidden) return;
+        if (!this.scope.isCurrent(loadToken))
+          return;
+        if (!this.isLoaded || !this.settings.areFoldersHidden)
+          return;
         this.scheduleProcessFolders(1e3);
       });
     }
   }
   observeFileExplorers() {
-    if (!this.settings.enabled) return;
-    if (!this.mutationObserver) return;
+    if (!this.settings.enabled)
+      return;
+    if (!this.mutationObserver)
+      return;
     this.mutationObserver.disconnect();
     const fileExplorers = document.querySelectorAll(".nav-files-container");
     if (fileExplorers.length > 0) {
@@ -1034,14 +1232,100 @@ var FoldersManager = class {
   }
 };
 
+// src/utils/settings/access.ts
+function field(root, path, optional) {
+  const keys = path.split(".");
+  let cursor = root;
+  for (const key of keys) {
+    if (!key || ["__proto__", "prototype", "constructor"].includes(key) || !cursor || typeof cursor !== "object" || Array.isArray(cursor) || !Object.prototype.hasOwnProperty.call(cursor, key) && !(keys.length === 1 && optional.includes(path))) {
+      throw new Error("Invalid settings path");
+    }
+    cursor = cursor[key];
+  }
+  if (cursor !== void 0 && !["string", "number", "boolean"].includes(typeof cursor)) {
+    throw new Error("Expected a scalar setting");
+  }
+  return { keys, value: cursor };
+}
+var SettingsAccess = class {
+  constructor(current, save, immutable = false, optional = []) {
+    this.current = current;
+    this.save = save;
+    this.immutable = immutable;
+    this.optional = optional;
+  }
+  read(path) {
+    return field(this.current(), path, this.optional).value;
+  }
+  async write(path, value) {
+    const original = this.current();
+    const { keys, value: before } = field(original, path, this.optional);
+    if (Object.is(before, value))
+      return;
+    if (before !== void 0 && typeof value !== typeof before || !["string", "number", "boolean"].includes(typeof value) || typeof value === "number" && !Number.isFinite(value)) {
+      throw new Error("Invalid settings value");
+    }
+    const next = this.immutable ? { ...original } : original;
+    let parent = next;
+    for (const key of keys.slice(0, -1)) {
+      const child = parent[key];
+      parent = this.immutable ? parent[key] = { ...child } : child;
+    }
+    parent[keys[keys.length - 1]] = value;
+    return this.save(next);
+  }
+};
+
+// src/utils/settings/fields.ts
+function fieldsFor(rows2, settings) {
+  return {
+    field(def) {
+      const read = () => {
+        const stored = settings.read(def.path);
+        return def.fromStorage ? def.fromStorage(stored) : stored;
+      };
+      const change = async (input) => {
+        var _a, _b;
+        if (def.validate && !def.validate(input))
+          return;
+        if (def.control.type === "dropdown" && !Object.prototype.hasOwnProperty.call(def.control.options, String(input)))
+          return;
+        const value = def.toStorage ? def.toStorage(input) : input;
+        if (Object.is(settings.read(def.path), value))
+          return;
+        const saved = settings.write(def.path, value);
+        try {
+          (_a = def.refresh) == null ? void 0 : _a.call(def);
+        } finally {
+          await saved;
+        }
+        if (Object.is(settings.read(def.path), value))
+          await ((_b = def.onChanged) == null ? void 0 : _b.call(def, value));
+      };
+      rows2.field(def.name, def.desc, def.control, read, change, def.aliases, def.visible, def.path);
+    }
+  };
+}
+function settingsOf(owner) {
+  return new SettingsAccess(
+    () => owner.settings,
+    () => {
+      var _a, _b;
+      return (_b = (_a = owner.persistSettings) == null ? void 0 : _a.call(owner)) != null ? _b : owner.saveSettings();
+    }
+  );
+}
+
 // src/setting-rows.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 function rows(target) {
-  if ("field" in target) return target;
+  if ("field" in target)
+    return target;
   const translate = (key) => t(key);
   const custom = (key, desc, render) => {
-    const row = new import_obsidian2.Setting(target).setName(translate(key));
-    if (desc) row.setDesc(translate(desc));
+    const row = new import_obsidian3.Setting(target).setName(translate(key));
+    if (desc)
+      row.setDesc(translate(desc));
     render(row);
   };
   return {
@@ -1049,7 +1333,7 @@ function rows(target) {
     field(key, desc, control, read, write) {
       custom(key, desc, (row) => {
         const change = (v) => {
-          void write(v);
+          handleChange(() => write(v));
         };
         switch (control.type) {
           case "toggle":
@@ -1123,49 +1407,41 @@ function renderFoldersSettings(containerEl, manager) {
       manager.processFolders(true);
     }
   );
-  rows(containerEl).field(
-    "Hide folders",
-    "If the configured folders should be hidden or not",
-    { type: "toggle" },
-    () => settings.areFoldersHidden,
-    async (value) => {
-      settings.areFoldersHidden = value;
-      await plugin.saveSettings();
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Hide folders",
+    desc: "If the configured folders should be hidden or not",
+    control: { type: "toggle" },
+    path: "myFolders.areFoldersHidden",
+    onChanged: async () => {
       await manager.updateObsidianIgnoreList();
       manager.updateUI();
       manager.processFolders(true);
     }
-  );
-  rows(containerEl).field(
-    "Add Hidden Folders to Obsidian Exclusion-List",
-    "Excluded files will be hidden in Search, Graph View, and Unlinked Mentions, less noticeable in Quick Switcher and link suggestions.",
-    { type: "toggle" },
-    () => settings.addHiddenFoldersToObsidianIgnoreList,
-    async (value) => {
-      settings.addHiddenFoldersToObsidianIgnoreList = value;
-      await plugin.saveSettings();
-      await manager.updateObsidianIgnoreList(!value);
-    }
-  );
-  rows(containerEl).field(
-    'Hide bottom status-bar "Folders are Hidden" indicator',
-    "If enable there will be no bottom-bar indicator-text telling you if this plugin is active.",
-    { type: "toggle" },
-    () => settings.hideBottomStatusBarIndicatorText,
-    async (value) => {
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Add Hidden Folders to Obsidian Exclusion-List",
+    desc: "Excluded files will be hidden in Search, Graph View, and Unlinked Mentions, less noticeable in Quick Switcher and link suggestions.",
+    control: { type: "toggle" },
+    path: "myFolders.addHiddenFoldersToObsidianIgnoreList",
+    onChanged: (value) => manager.updateObsidianIgnoreList(!value)
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: 'Hide bottom status-bar "Folders are Hidden" indicator',
+    desc: "If enable there will be no bottom-bar indicator-text telling you if this plugin is active.",
+    control: { type: "toggle" },
+    path: "myFolders.hideBottomStatusBarIndicatorText",
+    onChanged: (value) => {
       var _a;
-      settings.hideBottomStatusBarIndicatorText = value;
       if (value) {
         (_a = manager.statusBarItem) == null ? void 0 : _a.remove();
         manager.statusBarItem = null;
-      } else {
+      } else
         manager.createBottomStatusBarIndicatorTextItem();
-      }
-      await plugin.saveSettings();
     }
-  );
+  });
   let experimental;
-  if ("field" in containerEl) experimental = containerEl.section("Experimental & Unstable Settings");
+  if ("field" in containerEl)
+    experimental = containerEl.section("Experimental & Unstable Settings");
   else {
     const experimentalSection = containerEl.createEl("details", {
       cls: "assistant-module-frame assistant-settings-subsection"
@@ -1176,16 +1452,12 @@ function renderFoldersSettings(containerEl, manager) {
     });
     experimental = experimentalSection.createDiv();
   }
-  rows(experimental).field(
-    "[EXPERIMENTAL] Compatibility: quick-explorer by pjeby",
-    "[WARNING: UNSTABLE] Also hide hidden folders in the https://github.com/pjeby/quick-explorer plugin. Not affiliated with quick-explorer's author.",
-    { type: "toggle" },
-    () => settings.enableCompatQuickExplorer,
-    async (value) => {
-      settings.enableCompatQuickExplorer = value;
-      await plugin.saveSettings();
-    }
-  );
+  fieldsFor(rows(experimental), settingsOf(plugin)).field({
+    name: "[EXPERIMENTAL] Compatibility: quick-explorer by pjeby",
+    desc: "[WARNING: UNSTABLE] Also hide hidden folders in the https://github.com/pjeby/quick-explorer plugin. Not affiliated with quick-explorer's author.",
+    control: { type: "toggle" },
+    path: "myFolders.enableCompatQuickExplorer"
+  });
 }
 
 // src/statusbar/spooler.ts
@@ -1215,7 +1487,8 @@ var Spooler = class {
    * Enable automatic spooling.
    */
   enableObserver() {
-    if (this.disposed || !this.plugin.statusBar) return;
+    if (this.disposed || !this.plugin.statusBar)
+      return;
     this.observer.observe(this.plugin.statusBar, { childList: true });
   }
   dispose() {
@@ -1229,10 +1502,12 @@ var Spooler = class {
    * @param timeout 
    */
   spoolFix(timeout = 1e3) {
-    if (this.disposed) return;
+    if (this.disposed)
+      return;
     clearTimeout(this.spooler);
     this.spooler = window.setTimeout(() => {
-      if (this.disposed) return;
+      if (this.disposed)
+        return;
       if (this.mutex) {
         this.spoolFix();
       } else {
@@ -1244,7 +1519,8 @@ var Spooler = class {
           console.error("Assistant: status bar reorder failed", e);
         } finally {
           this.mutex = false;
-          if (!this.disposed) this.enableObserver();
+          if (!this.disposed)
+            this.enableObserver();
         }
       }
     }, timeout);
@@ -1302,10 +1578,12 @@ function parseElementId(id) {
 
 // src/statusbar/organizer.ts
 function fixOrder(plugin) {
-  if (!plugin.statusBar) return;
+  if (!plugin.statusBar)
+    return;
   const elements = getStatusBarElements(plugin.statusBar);
   const status = plugin.settings.status;
-  if (!status) return;
+  if (!status)
+    return;
   const known = [];
   const orphans = [];
   for (const element of elements) {
@@ -1324,7 +1602,8 @@ function fixOrder(plugin) {
   const orderedElements = known.sort((a, b) => a[1] - b[1]).map((x) => x[0].element);
   const allElements = orderedElements.concat(orphans);
   for (const [i, element] of allElements.entries()) {
-    if (element) element.style.order = (i + 1).toString();
+    if (element)
+      element.style.order = (i + 1).toString();
   }
 }
 
@@ -1341,37 +1620,45 @@ var StatusBarManager = class {
     this.settings = this.plugin.settings.myStatusBar;
   }
   async onload() {
-    if (this.isLoaded) return;
+    if (this.isLoaded)
+      return;
     this.isLoaded = true;
     const generation = ++this.loadGeneration;
     this.statusBar = document.querySelector(".status-bar");
     if (!this.statusBar) {
       this.app.workspace.onLayoutReady(() => {
-        if (!this.isLoaded || generation !== this.loadGeneration) return;
+        if (!this.isLoaded || generation !== this.loadGeneration)
+          return;
         this.statusBar = document.querySelector(".status-bar");
-        if (this.statusBar) this.initializeManager();
+        if (this.statusBar)
+          this.initializeManager();
       });
       return;
     }
     this.initializeManager();
   }
   initializeManager() {
-    if (!this.statusBar) return;
-    if (this.spooler) this.spooler.dispose();
+    if (!this.statusBar)
+      return;
+    if (this.spooler)
+      this.spooler.dispose();
     this.spooler = new Spooler(this, fixOrder);
     fixOrder(this);
     this.spooler.enableObserver();
   }
   onunload() {
-    if (!this.isLoaded) return;
+    if (!this.isLoaded)
+      return;
     this.isLoaded = false;
     this.loadGeneration++;
-    if (this.spooler) this.spooler.dispose();
+    if (this.spooler)
+      this.spooler.dispose();
     this.spooler = null;
     this.restoreManagedElementState();
   }
   refreshAfterSoftStartup() {
-    if (!this.isLoaded || !this.statusBar || !this.spooler) return;
+    if (!this.isLoaded || !this.statusBar || !this.spooler)
+      return;
     this.spooler.spoolFix(0);
   }
   saveSettings() {
@@ -1382,7 +1669,8 @@ var StatusBarManager = class {
     await this.saveSettings();
   }
   rememberElementState(element) {
-    if (this.elementSnapshots.has(element)) return;
+    if (this.elementSnapshots.has(element))
+      return;
     this.elementSnapshots.set(element, {
       order: element.style.order,
       hadHiddenClass: element.hasClass(HIDDEN_ELEMENT_CLASS)
@@ -1390,7 +1678,8 @@ var StatusBarManager = class {
   }
   restoreManagedElementState() {
     this.elementSnapshots.forEach((snapshot, element) => {
-      if (!element.isConnected) return;
+      if (!element.isConnected)
+        return;
       element.style.order = snapshot.order;
       element.toggleClass(HIDDEN_ELEMENT_CLASS, snapshot.hadHiddenClass);
     });
@@ -1423,7 +1712,8 @@ var StatusBarManager = class {
     let insertPosition = Object.keys(barStatus).length + 1;
     let foundNewElement = false;
     for (const element of unorderedStatusBarElements) {
-      if (element.id in barStatus) continue;
+      if (element.id in barStatus)
+        continue;
       const status = defaultElementStatus[element.id];
       status.position = insertPosition++;
       barStatus[element.id] = status;
@@ -1440,7 +1730,8 @@ var StatusBarManager = class {
     });
     const rows2 = unorderedStatusBarElements.concat(disabledStatusBarElements).map((x) => [x, barStatus[x.id].position]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
     if (persistDiscovery) {
-      if (foundNewElement) await this.saveStatus(barStatus);
+      if (foundNewElement)
+        await this.saveStatus(barStatus);
       (_a = this.spooler) == null ? void 0 : _a.spoolFix(0);
     }
     return {
@@ -1452,7 +1743,7 @@ var StatusBarManager = class {
 };
 
 // src/statusbar/rows.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 var dragging;
 function cloneChildren(source, target) {
   Array.from(source.childNodes).forEach((child) => {
@@ -1482,7 +1773,8 @@ async function initializeRows(plugin, settingsContainer) {
       entry.addClass("statusbar-organizer-row-disabled");
       entry.setAttribute("aria-label", t("This element is currently not present in the status bar."));
     }
-    if (!currentStatus.visible) entry.addClass("statusbar-organizer-row-hidden");
+    if (!currentStatus.visible)
+      entry.addClass("statusbar-organizer-row-hidden");
     entry.setAttribute("data-statusbar-organizer-id", row.id);
     row.entry = entry;
     rowsContainer.appendChild(entry);
@@ -1508,11 +1800,13 @@ async function initializeRows(plugin, settingsContainer) {
     const visibilitySpan = document.createElement("span");
     visibilitySpan.addClass("statusbar-organizer-row-visibility");
     visibilitySpan.setAttribute("aria-label", currentExists ? t("Visibility") : t("Remove orphan"));
-    visibilitySpan.onclick = (() => {
-      if (currentExists) toggleVisibility(plugin, barStatus, row);
-      else removeOrphan(plugin, rowsContainer, barStatus, row);
-    });
-    (0, import_obsidian3.setIcon)(visibilitySpan, currentExists ? currentStatus.visible ? "eye" : "eye-off" : "trash-2");
+    visibilitySpan.onclick = () => {
+      if (currentExists)
+        toggleVisibility(plugin, barStatus, row);
+      else
+        removeOrphan(plugin, rowsContainer, barStatus, row);
+    };
+    (0, import_obsidian4.setIcon)(visibilitySpan, currentExists ? currentStatus.visible ? "eye" : "eye-off" : "trash-2");
     entry.appendChild(visibilitySpan);
   }
   return {
@@ -1527,11 +1821,11 @@ async function toggleVisibility(plugin, barStatus, row) {
   if (status.visible = !status.visible) {
     (_a = row.element) == null ? void 0 : _a.removeClass("statusbar-organizer-element-hidden");
     (_b = row.entry) == null ? void 0 : _b.removeClass("statusbar-organizer-row-hidden");
-    (0, import_obsidian3.setIcon)(row.entry.children[3], "eye");
+    (0, import_obsidian4.setIcon)(row.entry.children[3], "eye");
   } else {
     (_c = row.element) == null ? void 0 : _c.addClass("statusbar-organizer-element-hidden");
     (_d = row.entry) == null ? void 0 : _d.addClass("statusbar-organizer-row-hidden");
-    (0, import_obsidian3.setIcon)(row.entry.children[3], "eye-off");
+    (0, import_obsidian4.setIcon)(row.entry.children[3], "eye-off");
   }
   plugin.saveStatus(barStatus);
 }
@@ -1548,8 +1842,10 @@ function cloneRow(settingsContainer, barStatus, existsStatus, rowsContainer, eve
   const fauxEntry = document.createElement("div");
   fauxEntry.addClass("statusbar-organizer-row");
   fauxEntry.addClass("statusbar-organizer-row-drag");
-  if (!existsStatus[row.id]) fauxEntry.addClass("statusbar-organizer-row-disabled");
-  if (!barStatus[row.id].visible) fauxEntry.addClass("statusbar-organizer-row-hidden");
+  if (!existsStatus[row.id])
+    fauxEntry.addClass("statusbar-organizer-row-disabled");
+  if (!barStatus[row.id].visible)
+    fauxEntry.addClass("statusbar-organizer-row-hidden");
   settingsContainer.appendChild(fauxEntry);
   const containerX = settingsContainer.getBoundingClientRect().left;
   const containerY = settingsContainer.getBoundingClientRect().top;
@@ -1607,7 +1903,8 @@ function handlePositionChange(barStatus, existsStatus, rowsContainer, rows2, row
     barStatus[entry.getAttribute("data-statusbar-organizer-id")].position = entryIndex;
 }
 function handleMouseDown(event, plugin, barStatus, existsStatus, settingsContainer, rowsContainer, rows2, row) {
-  if (dragging) return;
+  if (dragging)
+    return;
   dragging = true;
   let { stationaryRow, movableRow, offsetX, offsetY, index } = cloneRow(settingsContainer, barStatus, existsStatus, rowsContainer, event, row);
   function handleMouseMove(event2) {
@@ -1645,7 +1942,7 @@ async function showSettings(plugin, topContainer) {
 }
 
 // src/plugins/manager.ts
-var import_obsidian4 = require("obsidian");
+var import_obsidian5 = require("obsidian");
 var PluginsManager = class {
   constructor(app, plugin) {
     this.manifests = [];
@@ -1664,20 +1961,23 @@ var PluginsManager = class {
     return this.plugin.settings.myPlugins;
   }
   get deviceSettings() {
-    if (this.settings.dualConfigs && import_obsidian4.Platform.isMobile) {
+    if (this.settings.dualConfigs && import_obsidian5.Platform.isMobile) {
       return this.settings.mobile || this.settings.desktop;
     }
     return this.settings.desktop;
   }
   async onload() {
-    if (this.isLoaded || !this.settings.enabled) return;
+    if (this.isLoaded || !this.settings.enabled)
+      return;
     this.isLoaded = true;
     this.scope.reset();
     const runToken = this.scope.token();
     await this.refreshDeviceConfiguration();
-    if (!this.isActiveRun(runToken)) return;
+    if (!this.isActiveRun(runToken))
+      return;
     const startInitialPluginSetup = () => {
-      if (!this.isActiveRun(runToken)) return;
+      if (!this.isActiveRun(runToken))
+        return;
       void this.startInitialPluginSetup(runToken);
     };
     const workspace = this.app.workspace;
@@ -1689,7 +1989,7 @@ var PluginsManager = class {
   }
   async refreshDeviceConfiguration() {
     let changed = false;
-    if (this.settings.dualConfigs && import_obsidian4.Platform.isMobile) {
+    if (this.settings.dualConfigs && import_obsidian5.Platform.isMobile) {
       if (!this.settings.mobile) {
         this.settings.mobile = JSON.parse(JSON.stringify(this.settings.desktop));
         changed = true;
@@ -1705,7 +2005,8 @@ var PluginsManager = class {
     }
   }
   onunload() {
-    if (!this.isLoaded) return;
+    if (!this.isLoaded)
+      return;
     this.isLoaded = false;
     this.scope.dispose();
     this.pendingTimeouts.forEach((timeout) => window.clearTimeout(timeout));
@@ -1713,7 +2014,8 @@ var PluginsManager = class {
     this.startupOperations.clear();
   }
   async setPluginStartup(pluginId) {
-    if (!this.isLoaded || !this.settings.enabled) return;
+    if (!this.isLoaded || !this.settings.enabled)
+      return;
     this.clearPendingStartup(pluginId);
     const runToken = this.scope.token();
     const operationToken = ++this.startupOperationCounter;
@@ -1721,11 +2023,13 @@ var PluginsManager = class {
     try {
       await this.enqueueStartupOperation(async () => {
         var _a, _b;
-        if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+        if (!this.isActiveRun(runToken, pluginId, operationToken))
+          return;
         const obsidian3 = this.getObsidianPlugins();
         if (this.failedStartupInstances.has(pluginId)) {
           await this.runPluginLifecycleMutation(() => this.cleanupFailedStartup(pluginId));
-          if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+          if (!this.isActiveRun(runToken, pluginId, operationToken))
+            return;
         }
         const startupType = this.getPluginStartup(pluginId);
         const isActiveOnStartup = obsidian3.enabledPlugins.has(pluginId);
@@ -1734,17 +2038,20 @@ var PluginsManager = class {
           case "disabled" /* disabled */:
             if (isActiveOnStartup || isRunning) {
               await this.runPluginLifecycleMutation(() => obsidian3.disablePluginAndSave(pluginId));
-              if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+              if (!this.isActiveRun(runToken, pluginId, operationToken))
+                return;
             }
             break;
           case "instant" /* instant */:
             if (!isActiveOnStartup) {
               await this.runPluginLifecycleMutation(() => this.enableManagedPlugin(pluginId, true));
-              if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+              if (!this.isActiveRun(runToken, pluginId, operationToken))
+                return;
               this.requestSoftStartupRefresh();
             } else if (!isRunning) {
               await this.runPluginLifecycleMutation(() => this.enableManagedPlugin(pluginId));
-              if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+              if (!this.isActiveRun(runToken, pluginId, operationToken))
+                return;
               this.requestSoftStartupRefresh();
             }
             break;
@@ -1752,7 +2059,8 @@ var PluginsManager = class {
           case "long" /* long */:
             if (isActiveOnStartup) {
               await this.runPluginLifecycleMutation(() => obsidian3.disablePluginAndSave(pluginId));
-              if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+              if (!this.isActiveRun(runToken, pluginId, operationToken))
+                return;
               this.scheduleDelayedStartup(pluginId, startupType, runToken, operationToken);
             } else if (!isRunning) {
               this.scheduleDelayedStartup(pluginId, startupType, runToken, operationToken);
@@ -1768,11 +2076,13 @@ var PluginsManager = class {
   }
   async startInitialPluginSetup(runToken) {
     while (this.getObsidianPlugins().loadingPluginId) {
-      if (!this.isActiveRun(runToken)) return;
+      if (!this.isActiveRun(runToken))
+        return;
       await new Promise((resolve) => window.setTimeout(resolve, 40));
     }
     for (const manifest of this.manifests) {
-      if (!this.isActiveRun(runToken)) return;
+      if (!this.isActiveRun(runToken))
+        return;
       await this.setPluginStartup(manifest.id);
     }
   }
@@ -1782,7 +2092,8 @@ var PluginsManager = class {
     const previousInstance = (_a = obsidian3.plugins) == null ? void 0 : _a[pluginId];
     try {
       const result = persist ? await obsidian3.enablePluginAndSave(pluginId) : await obsidian3.enablePlugin(pluginId);
-      if (result === false) throw new Error(`Obsidian reported a failed plugin startup: ${pluginId}`);
+      if (result === false)
+        throw new Error(`Obsidian reported a failed plugin startup: ${pluginId}`);
     } catch (error) {
       const failedInstance = (_b = obsidian3.plugins) == null ? void 0 : _b[pluginId];
       if (failedInstance && failedInstance !== previousInstance) {
@@ -1799,7 +2110,8 @@ var PluginsManager = class {
   async cleanupFailedStartup(pluginId) {
     var _a, _b;
     const failedInstance = this.failedStartupInstances.get(pluginId);
-    if (!failedInstance) return;
+    if (!failedInstance)
+      return;
     const obsidian3 = this.getObsidianPlugins();
     if (((_a = obsidian3.plugins) == null ? void 0 : _a[pluginId]) === failedInstance) {
       await obsidian3.disablePlugin(pluginId);
@@ -1832,7 +2144,8 @@ var PluginsManager = class {
       if (this.pendingTimeouts.get(pluginId) === timeout) {
         this.pendingTimeouts.delete(pluginId);
       }
-      if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+      if (!this.isActiveRun(runToken, pluginId, operationToken))
+        return;
       void this.runDelayedStartup(pluginId, startupType, runToken, operationToken);
     }, seconds * 1e3 + delay);
     this.pendingTimeouts.set(pluginId, timeout);
@@ -1842,16 +2155,20 @@ var PluginsManager = class {
     try {
       await this.enqueueStartupOperation(async () => {
         var _a, _b;
-        if (!this.isActiveRun(runToken, pluginId, operationToken) || this.getPluginStartup(pluginId) !== startupType) return;
+        if (!this.isActiveRun(runToken, pluginId, operationToken) || this.getPluginStartup(pluginId) !== startupType)
+          return;
         const obsidian3 = this.getObsidianPlugins();
         await this.cleanupFailedStartup(pluginId);
-        if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
-        if ((_b = (_a = obsidian3.plugins) == null ? void 0 : _a[pluginId]) == null ? void 0 : _b._loaded) return;
+        if (!this.isActiveRun(runToken, pluginId, operationToken))
+          return;
+        if ((_b = (_a = obsidian3.plugins) == null ? void 0 : _a[pluginId]) == null ? void 0 : _b._loaded)
+          return;
         if (this.settings.showConsoleLog) {
           console.log(t("Starting {id} after a {type} delay").replace("{id}", pluginId).replace("{type}", startupType));
         }
         await this.runPluginLifecycleMutation(() => this.enableManagedPlugin(pluginId));
-        if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+        if (!this.isActiveRun(runToken, pluginId, operationToken))
+          return;
         this.requestSoftStartupRefresh();
       });
     } catch (e) {
@@ -1872,7 +2189,8 @@ var PluginsManager = class {
   }
   requestSoftStartupRefresh() {
     var _a, _b;
-    if (!this.isLoaded || !this.settings.enabled) return;
+    if (!this.isLoaded || !this.settings.enabled)
+      return;
     (_a = this.plugin.statusBarManager) == null ? void 0 : _a.refreshAfterSoftStartup();
     (_b = this.plugin.sidebarManager) == null ? void 0 : _b.refreshAfterSoftStartup();
   }
@@ -1889,19 +2207,22 @@ var PluginsManager = class {
         changed = true;
       }
     }
-    if (changed) await this.plugin.saveSettings();
+    if (changed)
+      await this.plugin.saveSettings();
   }
   async updatePluginSettings(pluginId, startupType) {
-    if (!isLoadingMethod(startupType)) return;
+    if (!isLoadingMethod(startupType))
+      return;
     this.deviceSettings.plugins[pluginId] = { startupType };
     await this.plugin.saveSettings();
   }
   updatePluginSettingsWithNoSave(pluginId, startupType) {
-    if (!isLoadingMethod(startupType)) return;
+    if (!isLoadingMethod(startupType))
+      return;
     this.deviceSettings.plugins[pluginId] = { startupType };
   }
   updateManifests() {
-    this.manifests = Object.values(this.getObsidianPlugins().manifests).filter((plugin) => plugin.id !== this.plugin.manifest.id && !(import_obsidian4.Platform.isMobile && plugin.isDesktopOnly)).sort((a, b) => a.name.localeCompare(b.name));
+    this.manifests = Object.values(this.getObsidianPlugins().manifests).filter((plugin) => plugin.id !== this.plugin.manifest.id && !(import_obsidian5.Platform.isMobile && plugin.isDesktopOnly)).sort((a, b) => a.name.localeCompare(b.name));
   }
   getObsidianPlugins() {
     return this.app.plugins;
@@ -1909,7 +2230,7 @@ var PluginsManager = class {
 };
 
 // src/plugins/settings-ui.ts
-var import_obsidian5 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 function renderPluginsSettings(containerEl, manager, refresh) {
   const view = new PluginsSettingsView(containerEl, manager, refresh);
   view.display();
@@ -1926,14 +2247,15 @@ var PluginsSettingsView = class {
   }
   async display() {
     const { containerEl } = this;
-    if (!this.settings.enabled) return;
+    if (!this.settings.enabled)
+      return;
     rows(containerEl).custom("Separate desktop/mobile configuration", void 0, (row) => {
       row.setDesc(
         t(
           "Enable this if you want to have different settings depending whether you're using a desktop or mobile device. All of the settings below can be configured differently on desktop and mobile. You're currently using the {device} settings."
         ).replace("{device}", this.manager.device)
       ).addToggle((toggle) => {
-        toggle.setValue(this.settings.dualConfigs).onChange(async (value) => {
+        toggle.setValue(this.settings.dualConfigs).onChange(observe(async (value) => {
           this.settings.dualConfigs = value;
           await this.manager.refreshDeviceConfiguration();
           await this.manager.plugin.saveSettings();
@@ -1943,7 +2265,7 @@ var PluginsSettingsView = class {
           }
           this.containerEl.empty();
           await this.display();
-        });
+        }));
       });
     });
     Object.entries({
@@ -1954,7 +2276,7 @@ var PluginsSettingsView = class {
         name,
         void 0,
         (row) => row.addText(
-          (text) => text.setValue(this.manager.deviceSettings[key].toString()).onChange(async (value) => {
+          (text) => text.setValue(this.manager.deviceSettings[key].toString()).onChange(observe(async (value) => {
             const parsed = Number(value);
             if (!Number.isFinite(parsed) || parsed < 0) {
               text.setValue(this.manager.deviceSettings[key].toString());
@@ -1962,7 +2284,7 @@ var PluginsSettingsView = class {
             }
             this.manager.deviceSettings[key] = Number(parsed.toFixed(3));
             await this.manager.plugin.saveSettings();
-          })
+          }))
         )
       );
     });
@@ -1970,10 +2292,10 @@ var PluginsSettingsView = class {
       row.addDropdown((dropdown) => {
         dropdown.addOption("", t("Nothing configured"));
         this.addDelayOptions(dropdown);
-        dropdown.setValue(this.manager.deviceSettings.defaultStartupType || "").onChange(async (value) => {
+        dropdown.setValue(this.manager.deviceSettings.defaultStartupType || "").onChange(observe(async (value) => {
           this.manager.deviceSettings.defaultStartupType = isLoadingMethod(value) ? value : null;
           await this.manager.plugin.saveSettings();
-        });
+        }));
       });
     });
     rows(containerEl).field(
@@ -1991,8 +2313,9 @@ var PluginsSettingsView = class {
       row.addDropdown((dropdown) => {
         dropdown.addOption("", t("Set all plugins to be:"));
         this.addDelayOptions(dropdown);
-        dropdown.onChange(async (value) => {
-          if (!isLoadingMethod(value)) return;
+        dropdown.onChange(observe(async (value) => {
+          if (!isLoadingMethod(value))
+            return;
           const pluginIds = this.manager.manifests.map((plugin) => plugin.id);
           pluginIds.forEach((pluginId) => {
             this.manager.deviceSettings.plugins[pluginId] = { startupType: value };
@@ -2003,7 +2326,7 @@ var PluginsSettingsView = class {
           for (const pluginId of pluginIds) {
             await this.manager.setPluginStartup(pluginId);
           }
-        });
+        }));
       });
     });
     if ("field" in containerEl) {
@@ -2038,7 +2361,7 @@ var PluginsSettingsView = class {
         key
       )
     );
-    new import_obsidian5.Setting(pluginsContent).addText(
+    new import_obsidian6.Setting(pluginsContent).addText(
       (text) => text.setPlaceholder(t("Type to filter list")).onChange((value) => {
         this.filterString = value;
         this.buildPluginList();
@@ -2049,19 +2372,23 @@ var PluginsSettingsView = class {
   }
   buildPluginList() {
     const list = this.pluginListContainer;
-    if (!list) return;
+    if (!list)
+      return;
     list.empty();
     this.dropdowns = [];
     this.manager.updateManifests();
     this.manager.manifests.forEach((plugin) => {
       const currentValue = this.manager.getPluginStartup(plugin.id);
-      if (this.filterMethod && currentValue !== this.filterMethod) return;
-      if (this.filterString && !plugin.name.toLowerCase().includes(this.filterString.toLowerCase())) return;
-      new import_obsidian5.Setting(list).setName(plugin.name).addDropdown((dropdown) => {
+      if (this.filterMethod && currentValue !== this.filterMethod)
+        return;
+      if (this.filterString && !plugin.name.toLowerCase().includes(this.filterString.toLowerCase()))
+        return;
+      new import_obsidian6.Setting(list).setName(plugin.name).addDropdown((dropdown) => {
         this.dropdowns.push(dropdown);
         this.addDelayOptions(dropdown);
         dropdown.setValue(currentValue).onChange(async (value) => {
-          if (!isLoadingMethod(value)) return;
+          if (!isLoadingMethod(value))
+            return;
           await this.manager.updatePluginSettings(plugin.id, value);
           await this.manager.setPluginStartup(plugin.id);
         });
@@ -2095,10 +2422,10 @@ var PluginsSettingsView = class {
 };
 
 // src/snippets/manager.ts
-var import_obsidian9 = require("obsidian");
+var import_obsidian10 = require("obsidian");
 
 // src/snippets/icons/customIcons.ts
-var import_obsidian6 = require("obsidian");
+var import_obsidian7 = require("obsidian");
 var icons = {
   "art-fill": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14c-.092.064-2 2.083-2 3.5c0 1.494.949 2.448 2 2.5c.906.044 2-.891 2-2.5c0-1.5-1.908-3.436-2-3.5zM9.586 20c.378.378.88.586 1.414.586s1.036-.208 1.414-.586l7-7l-.707-.707L11 4.586L8.707 2.293L7.293 3.707L9.586 6L4 11.586c-.378.378-.586.88-.586 1.414s.208 1.036.586 1.414L9.586 20zM11 7.414L16.586 13H5.414L11 7.414z" fill="currentColor"/></svg>`,
   "art-brush": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2H7c-1.103 0-2 .897-2 2v3c0 1.103.897 2 2 2h11c1.103 0 2-.897 2-2V4c0-1.103-.897-2-2-2zM7 7V4h11l.002 3H7z" fill="currentColor"/><path d="M13 15v-2c0-1.103-.897-2-2-2H4V5c-1.103 0-2 .897-2 2v4c0 1.103.897 2 2 2h7v2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1z" fill="currentColor"/></svg>`,
@@ -2115,12 +2442,12 @@ var icons = {
 };
 function addIcons() {
   Object.keys(icons).forEach((key) => {
-    (0, import_obsidian6.addIcon)(key, icons[key]);
+    (0, import_obsidian7.addIcon)(key, icons[key]);
   });
 }
 
 // src/snippets/ui/snippetsMenu.ts
-var import_obsidian8 = require("obsidian");
+var import_obsidian9 = require("obsidian");
 
 // src/snippets/util/setAttributes.ts
 function setAttributes(element, attributes) {
@@ -2130,8 +2457,8 @@ function setAttributes(element, attributes) {
 }
 
 // src/snippets/modal/createSnippetModal.ts
-var import_obsidian7 = require("obsidian");
-var CreateSnippetModal = class extends import_obsidian7.Modal {
+var import_obsidian8 = require("obsidian");
+var CreateSnippetModal = class extends import_obsidian8.Modal {
   constructor(app, manager) {
     super(app);
     this.app = app;
@@ -2146,15 +2473,15 @@ var CreateSnippetModal = class extends import_obsidian7.Modal {
     const title = document.createElement("h1");
     title.setText(t("Create a CSS Snippet"));
     contentEl.appendChild(title);
-    const fileTitleSetting = new import_obsidian7.Setting(contentEl);
-    const fileTitleValue = new import_obsidian7.TextComponent(fileTitleSetting.controlEl);
+    const fileTitleSetting = new import_obsidian8.Setting(contentEl);
+    const fileTitleValue = new import_obsidian8.TextComponent(fileTitleSetting.controlEl);
     fileTitleSetting.setName(t("CSS Snippet Title")).setDesc(t("Write the title for this CSS snippet file."));
-    const cssStylesSetting = new import_obsidian7.Setting(contentEl);
+    const cssStylesSetting = new import_obsidian8.Setting(contentEl);
     cssStylesSetting.settingEl.setAttribute(
       "style",
       "display: grid; grid-template-columns: 1fr;"
     );
-    const cssStylesValue = new import_obsidian7.TextAreaComponent(cssStylesSetting.controlEl);
+    const cssStylesValue = new import_obsidian8.TextAreaComponent(cssStylesSetting.controlEl);
     setAttributes(cssStylesValue.inputEl, {
       style: "margin-top: 12px; width: 100%;  height: 32vh;",
       class: "ms-css-editor"
@@ -2178,10 +2505,12 @@ var CreateSnippetModal = class extends import_obsidian7.Modal {
             this.app.openWithDefaultApp(snippetPath);
           customCss.requestLoadSnippets();
           this.close();
-        } else new import_obsidian7.Notice(t('"{fileName}.css" already exists.').replace("{fileName}", fileName));
-      } else new import_obsidian7.Notice(t("Missing name for file"));
+        } else
+          new import_obsidian8.Notice(t('"{fileName}.css" already exists.').replace("{fileName}", fileName));
+      } else
+        new import_obsidian8.Notice(t("Missing name for file"));
     };
-    const saveButton = new import_obsidian7.ButtonComponent(contentEl).setButtonText(t("Create Snippet")).onClick(doAdd);
+    const saveButton = new import_obsidian8.ButtonComponent(contentEl).setButtonText(t("Create Snippet")).onClick(doAdd);
     saveButton.buttonEl.addClass("wg-button");
     fileTitleValue.inputEl.focus();
   }
@@ -2197,7 +2526,7 @@ function snippetsMenu(app, manager, settings) {
   const windowY = window.innerHeight;
   const menuExists = document.querySelector(".menu.MySnippets-statusbar-menu");
   if (!menuExists) {
-    const menu = new import_obsidian8.Menu();
+    const menu = new import_obsidian9.Menu();
     const menuDom = menu.dom;
     menuDom.addClass("MySnippets-statusbar-menu");
     if (settings.aestheticStyle) {
@@ -2214,8 +2543,8 @@ function snippetsMenu(app, manager, settings) {
       menu.addItem((snippetElement) => {
         snippetElement.setTitle(snippet);
         const snippetElementDom = snippetElement.dom;
-        const toggleComponent = new import_obsidian8.ToggleComponent(snippetElementDom);
-        const buttonComponent = new import_obsidian8.ButtonComponent(snippetElementDom);
+        const toggleComponent = new import_obsidian9.ToggleComponent(snippetElementDom);
+        const buttonComponent = new import_obsidian9.ButtonComponent(snippetElementDom);
         function changeSnippetStatus() {
           const isEnabled = customCss.enabledSnippets.has(snippet);
           customCss.setCssEnabledStatus(snippet, !isEnabled);
@@ -2237,14 +2566,14 @@ function snippetsMenu(app, manager, settings) {
       enhancedActions.setTitle(t("Actions"));
       const actionsDom = enhancedActions.dom;
       setAttributes(enhancedActions.titleEl, { style: "font-weight: 700" });
-      const reloadButton = new import_obsidian8.ButtonComponent(actionsDom);
-      const folderButton = new import_obsidian8.ButtonComponent(actionsDom);
-      const addButton = new import_obsidian8.ButtonComponent(actionsDom);
+      const reloadButton = new import_obsidian9.ButtonComponent(actionsDom);
+      const folderButton = new import_obsidian9.ButtonComponent(actionsDom);
+      const addButton = new import_obsidian9.ButtonComponent(actionsDom);
       setAttributes(reloadButton.buttonEl, { style: "margin-right: 3px" });
       setAttributes(addButton.buttonEl, { style: "margin-left: 3px" });
       reloadButton.setIcon("ms-reload").setClass("MySnippetsButton").setClass("MS-Reload").setTooltip(t("Reload snippets")).onClick((e) => {
         customCss.requestLoadSnippets();
-        new import_obsidian8.Notice(t("Snippets reloaded"));
+        new import_obsidian9.Notice(t("Snippets reloaded"));
       });
       folderButton.setIcon("ms-folder").setClass("MySnippetsButton").setClass("MS-Folder").setTooltip(t("Open snippets folder")).onClick((e) => {
         app.openWithDefaultApp(snippetsFolder);
@@ -2274,7 +2603,8 @@ var SnippetsManager = class {
     this.settings = this.plugin.settings.mySnippets;
   }
   async onload() {
-    if (this.isLoaded) return;
+    if (this.isLoaded)
+      return;
     this.isLoaded = true;
     const generation = ++this.loadGeneration;
     console.log(t("Loading MySnippets module..."));
@@ -2283,24 +2613,30 @@ var SnippetsManager = class {
       this.setupSnippetsStatusBarIcon();
     } else {
       this.app.workspace.onLayoutReady(() => {
-        if (generation !== this.loadGeneration) return;
-        if (!this.isLoaded) return;
+        if (generation !== this.loadGeneration)
+          return;
+        if (!this.isLoaded)
+          return;
         this.statusBarSetupTimer = window.setTimeout(() => {
           this.statusBarSetupTimer = null;
-          if (generation !== this.loadGeneration) return;
+          if (generation !== this.loadGeneration)
+            return;
           this.setupSnippetsStatusBarIcon();
         }, 0);
       });
     }
   }
   openMenu() {
-    if (this.settings.enabled) snippetsMenu(this.app, this, this.settings);
+    if (this.settings.enabled)
+      snippetsMenu(this.app, this, this.settings);
   }
   openCreateModal() {
-    if (this.settings.enabled) new CreateSnippetModal(this.app, this).open();
+    if (this.settings.enabled)
+      new CreateSnippetModal(this.app, this).open();
   }
   onunload() {
-    if (!this.isLoaded) return;
+    if (!this.isLoaded)
+      return;
     this.isLoaded = false;
     this.loadGeneration++;
     console.log(t("Unloading MySnippets module..."));
@@ -2313,14 +2649,16 @@ var SnippetsManager = class {
     }
   }
   setupSnippetsStatusBarIcon() {
-    if (!this.isLoaded || !this.settings.enabled) return;
+    if (!this.isLoaded || !this.settings.enabled)
+      return;
     if (!this.settings.showStatusBarIcon) {
       if (this.statusBarIcon) {
         this.removeStatusBarIcon();
       }
       return;
     }
-    if (this.statusBarIcon) return;
+    if (this.statusBarIcon)
+      return;
     this.statusBarIcon = this.plugin.addStatusBarItem();
     this.statusBarIcon.addClass("MiniSettings-statusbar-button");
     this.statusBarIcon.addClass("mod-clickable");
@@ -2328,14 +2666,15 @@ var SnippetsManager = class {
       "aria-label": "Configure Snippets",
       "aria-label-position": "top"
     });
-    (0, import_obsidian9.setIcon)(this.statusBarIcon, "pantone-line");
+    (0, import_obsidian10.setIcon)(this.statusBarIcon, "pantone-line");
     this.statusBarIcon.addEventListener("click", this.statusBarClickHandler);
   }
   updateStatusBar() {
     this.setupSnippetsStatusBarIcon();
   }
   removeStatusBarIcon() {
-    if (!this.statusBarIcon) return;
+    if (!this.statusBarIcon)
+      return;
     this.statusBarIcon.removeEventListener("click", this.statusBarClickHandler);
     this.statusBarIcon.remove();
     this.statusBarIcon = void 0;
@@ -2346,20 +2685,16 @@ var SnippetsManager = class {
 };
 
 // src/snippets/settings-ui.ts
-var import_obsidian10 = require("obsidian");
+var import_obsidian11 = require("obsidian");
 function renderSnippetsSettings(containerEl, manager) {
   const settings = manager.settings;
-  rows(containerEl).field(
-    "Show Status Bar Icon",
-    "Toggle the visibility of the snippets icon in the status bar.",
-    { type: "toggle" },
-    () => settings.showStatusBarIcon,
-    async (value) => {
-      settings.showStatusBarIcon = value;
-      await manager.saveSettings();
-      manager.updateStatusBar();
-    }
-  );
+  fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
+    name: "Show Status Bar Icon",
+    desc: "Toggle the visibility of the snippets icon in the status bar.",
+    control: { type: "toggle" },
+    path: "mySnippets.showStatusBarIcon",
+    onChanged: () => manager.updateStatusBar()
+  });
   if ("field" in containerEl) {
     containerEl.custom(
       "Manage Snippets",
@@ -2377,51 +2712,39 @@ function renderSnippetsSettings(containerEl, manager) {
     });
     renderSnippetsList(snippetsSection.createDiv(), manager);
   }
-  rows(containerEl).field(
-    "Glass menu effect",
-    "Choose to change the background from the secondary background color of your theme to a glass background.",
-    { type: "toggle" },
-    () => settings.aestheticStyle,
-    async (value) => {
-      settings.aestheticStyle = value;
-      await manager.saveSettings();
-    }
-  );
-  rows(containerEl).field(
-    "Auto open new snippet",
-    "Choose whether or not to open CSS snippet files immeditaley after creating them. It will open in your default app.",
-    { type: "toggle" },
-    () => settings.openSnippetFile,
-    async (value) => {
-      settings.openSnippetFile = value;
-      await manager.saveSettings();
-    }
-  );
-  rows(containerEl).field(
-    "Set new snippet status",
-    "Choose whether or not to have newly created CSS snippet files toggled on automatically upon creation.",
-    { type: "toggle" },
-    () => settings.snippetEnabledStatus,
-    async (value) => {
-      settings.snippetEnabledStatus = value;
-      await manager.saveSettings();
-    }
-  );
+  fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
+    name: "Glass menu effect",
+    desc: "Choose to change the background from the secondary background color of your theme to a glass background.",
+    control: { type: "toggle" },
+    path: "mySnippets.aestheticStyle"
+  });
+  fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
+    name: "Auto open new snippet",
+    desc: "Choose whether or not to open CSS snippet files immeditaley after creating them. It will open in your default app.",
+    control: { type: "toggle" },
+    path: "mySnippets.openSnippetFile"
+  });
+  fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
+    name: "Set new snippet status",
+    desc: "Choose whether or not to have newly created CSS snippet files toggled on automatically upon creation.",
+    control: { type: "toggle" },
+    path: "mySnippets.snippetEnabledStatus"
+  });
   rows(containerEl).custom(
     "CSS snippet template",
     "Set default CSS styling as a template for new CSS files you choose to create.",
     (stylingTemplateSetting) => {
       stylingTemplateSetting.settingEl.setAttribute("style", "display: grid; grid-template-columns: 1fr;");
       stylingTemplateSetting.setName(t("CSS snippet template")).setDesc(t("Set default CSS styling as a template for new CSS files you choose to create."));
-      const stylingTemplateContent = new import_obsidian10.TextAreaComponent(stylingTemplateSetting.controlEl);
+      const stylingTemplateContent = new import_obsidian11.TextAreaComponent(stylingTemplateSetting.controlEl);
       setAttributes(stylingTemplateContent.inputEl, {
         style: "margin-top: 12px; width: 100%;  height: 32vh;",
         class: "ms-css-editor"
       });
-      stylingTemplateContent.setValue(settings.stylingTemplate).onChange(async (value) => {
+      stylingTemplateContent.setValue(settings.stylingTemplate).onChange(observe(async (value) => {
         settings.stylingTemplate = value;
         await manager.saveSettings();
-      });
+      }));
     }
   );
 }
@@ -2430,7 +2753,7 @@ function renderSnippetsList(containerEl, manager) {
   const app = manager.app;
   const customCss = app.customCss;
   const currentSnippets = customCss.snippets;
-  new import_obsidian10.Setting(containerEl).setName(t("Scan Snippets")).setDesc(t("Scan and refresh CSS snippet list")).addButton(
+  new import_obsidian11.Setting(containerEl).setName(t("Scan Snippets")).setDesc(t("Scan and refresh CSS snippet list")).addButton(
     (button) => button.setButtonText(t("Scan")).onClick(async () => {
       await customCss.requestLoadSnippets();
       renderSnippetsList(containerEl, manager);
@@ -2441,7 +2764,7 @@ function renderSnippetsList(containerEl, manager) {
     return;
   }
   currentSnippets.forEach((snippet) => {
-    new import_obsidian10.Setting(containerEl).setName(snippet).addToggle((toggle) => {
+    new import_obsidian11.Setting(containerEl).setName(snippet).addToggle((toggle) => {
       toggle.setValue(customCss.enabledSnippets.has(snippet)).onChange((value) => {
         customCss.setCssEnabledStatus(snippet, value);
       });
@@ -2450,7 +2773,7 @@ function renderSnippetsList(containerEl, manager) {
 }
 
 // src/searchable-settings.ts
-var import_obsidian11 = require("obsidian");
+var import_obsidian12 = require("obsidian");
 var Fields = class {
   constructor(tree, path, items, parent) {
     this.tree = tree;
@@ -2474,10 +2797,10 @@ var Fields = class {
       aliases: Array.from(new Set(words))
     };
   }
-  field(key, desc, control, read, write, aliases, visible) {
+  field(key, desc, control, read, write, aliases, visible, path) {
     const label = this.label(key, desc, aliases);
     const id = label.id;
-    this.tree.bind(id, { read, write: (value) => write(value) });
+    this.tree.bind(id, { path, read, write: (value) => write(value) });
     this.items.push({ ...label, control: { ...control, key: id }, visible, searchable: visible });
   }
   custom(key, desc, render, aliases, visible) {
@@ -2500,7 +2823,8 @@ var SettingsTree = class {
     this.bindings = /* @__PURE__ */ new Map();
   }
   bind(key, binding) {
-    if (this.bindings.has(key)) throw new Error("Duplicate settings control: " + key);
+    if (this.bindings.has(key))
+      throw new Error("Duplicate settings control: " + key);
     this.bindings.set(key, binding);
   }
   page(key, parent = this.items) {
@@ -2514,14 +2838,19 @@ var SettingsTree = class {
     return new Fields(this, id, items, parent);
   }
 };
-var SearchableTab = class extends import_obsidian11.PluginSettingTab {
+var SearchableTab = class extends import_obsidian12.PluginSettingTab {
+  constructor(app, owner) {
+    super(app, owner);
+    this.writer = owner.settingsWriter;
+  }
   hide() {
-    var _a;
+    var _a, _b;
     (_a = this.tree) == null ? void 0 : _a.cleanup.forEach((cleanup) => cleanup());
+    void ((_b = this.writer) == null ? void 0 : _b.flush().catch(reportApplyError));
     super.hide();
   }
   getSettingDefinitions() {
-    const api = import_obsidian11.PluginSettingTab.prototype;
+    const api = import_obsidian12.PluginSettingTab.prototype;
     if (typeof api.getSettingDefinitions !== "function" || typeof api.update !== "function" || typeof api.refreshDomState !== "function")
       return [];
     this.tree = this.defineSettings();
@@ -2532,10 +2861,15 @@ var SearchableTab = class extends import_obsidian11.PluginSettingTab {
     return (_b = (_a = this.tree) == null ? void 0 : _a.bindings.get(key)) == null ? void 0 : _b.read();
   }
   async setControlValue(key, value) {
-    var _a;
+    var _a, _b;
     const binding = (_a = this.tree) == null ? void 0 : _a.bindings.get(key);
-    if (!binding || Object.is(binding.read(), value)) return;
-    await binding.write(value);
+    if (((_b = this.writer) == null ? void 0 : _b.isClosed()) || !binding || Object.is(binding.read(), value))
+      return;
+    try {
+      await binding.write(value);
+    } catch (error) {
+      reportApplyError(error);
+    }
   }
   refreshSettings(structure = true) {
     if (!this.tree) {
@@ -2543,8 +2877,10 @@ var SearchableTab = class extends import_obsidian11.PluginSettingTab {
       return;
     }
     const api = this;
-    if (structure) api.update();
-    else api.refreshDomState();
+    if (structure)
+      api.update();
+    else
+      api.refreshDomState();
   }
 };
 
@@ -2573,7 +2909,8 @@ var SidebarSideController = class {
       if (this.isSideEnabled) {
         this.isHovering = false;
         this.split.containerEl.removeClass("hovered");
-        if (this.collapseTimer) clearTimeout(this.collapseTimer);
+        if (this.collapseTimer)
+          clearTimeout(this.collapseTimer);
         this.collapseTimer = window.setTimeout(() => {
           if (!this.isHovering) {
             this.onCollapse();
@@ -2599,7 +2936,8 @@ var SidebarSideController = class {
     return this.side === "left" ? this.settings.leftSideBarPixelTrigger : this.settings.rightSideBarPixelTrigger;
   }
   expand() {
-    if (this.split.collapsed) this.isAutoExpanded = true;
+    if (this.split.collapsed)
+      this.isAutoExpanded = true;
     this.split.expand();
     this.isHovering = true;
   }
@@ -2653,7 +2991,8 @@ var AutoHideFeature = class {
     return this.plugin.settings.mySideBar.autoHide;
   }
   onload() {
-    if (this.isLoading || this.isInitialized || !this.settings.enabled) return;
+    if (this.isLoading || this.isInitialized || !this.settings.enabled)
+      return;
     this.isLoading = true;
     const generation = ++this.loadGeneration;
     if (this.settings.overlayMode) {
@@ -2663,15 +3002,20 @@ var AutoHideFeature = class {
     document.body.classList.add("open-sidebar-hover-plugin");
     this.updateCSSVariables();
     const runInit = () => {
-      if (generation !== this.loadGeneration) return;
-      if (!this.isLoading) return;
+      if (generation !== this.loadGeneration)
+        return;
+      if (!this.isLoading)
+        return;
       this.init();
     };
-    if (this.app.workspace.layoutReady) runInit();
-    else this.app.workspace.onLayoutReady(runInit);
+    if (this.app.workspace.layoutReady)
+      runInit();
+    else
+      this.app.workspace.onLayoutReady(runInit);
   }
   init() {
-    if (this.isInitialized) return;
+    if (this.isInitialized)
+      return;
     this.isLoading = false;
     this.isInitialized = true;
     const leftSplit = this.app.workspace.leftSplit;
@@ -2732,8 +3076,10 @@ var AutoHideFeature = class {
       this.leftRibbon.containerEl.addEventListener("mouseenter", this.leftRibbonMouseEnterHandler);
     }
     this.layoutChangeRef = this.app.workspace.on("layout-change", () => {
-      if (this.leftController.split.collapsed) this.leftController.isAutoExpanded = false;
-      if (this.rightController.split.collapsed) this.rightController.isAutoExpanded = false;
+      if (this.leftController.split.collapsed)
+        this.leftController.isAutoExpanded = false;
+      if (this.rightController.split.collapsed)
+        this.rightController.isAutoExpanded = false;
     });
   }
   onunload() {
@@ -2744,13 +3090,17 @@ var AutoHideFeature = class {
     document.body.classList.remove("obsidian-workspace-assistant-overlay-mode");
     document.body.classList.remove("open-sidebar-hover-plugin");
     const styleEl = document.getElementById("obsidian-workspace-assistant-sidebar-variables");
-    if (styleEl) styleEl.remove();
-    if (!this.isInitialized) return;
+    if (styleEl)
+      styleEl.remove();
+    if (!this.isInitialized)
+      return;
     (_a = this.leftController) == null ? void 0 : _a.cleanup();
     (_b = this.rightController) == null ? void 0 : _b.cleanup();
     document.removeEventListener("mousemove", this.mouseMoveHandler);
-    if (this.documentClickHandler) document.removeEventListener("click", this.documentClickHandler);
-    if (this.documentMouseLeaveHandler) document.removeEventListener("mouseleave", this.documentMouseLeaveHandler);
+    if (this.documentClickHandler)
+      document.removeEventListener("click", this.documentClickHandler);
+    if (this.documentMouseLeaveHandler)
+      document.removeEventListener("mouseleave", this.documentMouseLeaveHandler);
     if (this.leftRibbon && this.leftRibbon.containerEl) {
       this.leftRibbon.containerEl.removeEventListener("mouseenter", this.leftRibbonMouseEnterHandler);
     }
@@ -2776,7 +3126,8 @@ var AutoHideFeature = class {
   initializeHandlers() {
     this.documentClickHandler = (e) => {
       const target = e.target;
-      if (!this.leftController.split || !this.rightController.split) return;
+      if (!this.leftController.split || !this.rightController.split)
+        return;
       const leftSplitEl = this.leftController.split.containerEl;
       const rightSplitEl = this.rightController.split.containerEl;
       if (!leftSplitEl.contains(target) && !rightSplitEl.contains(target)) {
@@ -2797,7 +3148,8 @@ var AutoHideFeature = class {
     this.leftRibbonMouseEnterHandler = () => {
       if (this.settings.leftSidebar) {
         this.leftController.isHovering = true;
-        if (this.leftController.expandTimer) clearTimeout(this.leftController.expandTimer);
+        if (this.leftController.expandTimer)
+          clearTimeout(this.leftController.expandTimer);
         this.leftController.expandTimer = window.setTimeout(() => {
           if (this.leftController.isHovering) {
             this.leftController.onExpand();
@@ -2807,7 +3159,8 @@ var AutoHideFeature = class {
       }
     };
     this.mouseMoveHandler = (event) => {
-      if (this.rafId) return;
+      if (this.rafId)
+        return;
       this.rafId = requestAnimationFrame(() => {
         this.rafId = null;
         const mouseX = event.clientX;
@@ -2817,7 +3170,8 @@ var AutoHideFeature = class {
           if (inTriggerZone) {
             if (!this.rightController.isHovering) {
               this.rightController.isHovering = true;
-              if (this.rightController.expandTimer) clearTimeout(this.rightController.expandTimer);
+              if (this.rightController.expandTimer)
+                clearTimeout(this.rightController.expandTimer);
               this.rightController.expandTimer = window.setTimeout(() => {
                 this.rightController.onExpand();
                 this.rightController.expandTimer = null;
@@ -2838,7 +3192,8 @@ var AutoHideFeature = class {
           if (inTriggerZone) {
             if (!this.leftController.isHovering) {
               this.leftController.isHovering = true;
-              if (this.leftController.expandTimer) clearTimeout(this.leftController.expandTimer);
+              if (this.leftController.expandTimer)
+                clearTimeout(this.leftController.expandTimer);
               this.leftController.expandTimer = window.setTimeout(() => {
                 this.leftController.onExpand();
                 this.leftController.expandTimer = null;
@@ -2861,7 +3216,8 @@ var AutoHideFeature = class {
     const styleEl = document.createElement("style");
     styleEl.id = "obsidian-workspace-assistant-sidebar-variables";
     const existingStyle = document.getElementById(styleEl.id);
-    if (existingStyle) existingStyle.remove();
+    if (existingStyle)
+      existingStyle.remove();
     styleEl.textContent = `
             :root {
                 --sidebar-expand-collapse-speed: ${this.settings.expandCollapseSpeed}ms;
@@ -2883,10 +3239,10 @@ var AutoHideFeature = class {
 };
 
 // src/sidebar/features/ribbon.ts
-var import_obsidian13 = require("obsidian");
+var import_obsidian14 = require("obsidian");
 
 // src/utils/icon.ts
-var import_obsidian12 = require("obsidian");
+var import_obsidian13 = require("obsidian");
 var SVG_TAGS = /* @__PURE__ */ new Set([
   "svg",
   "g",
@@ -2942,7 +3298,8 @@ var SVG_ATTRS = /* @__PURE__ */ new Set([
 var DANGEROUS_VALUE = /(javascript:|data:text\/html|vbscript:)/i;
 var EXTERNAL_URL_VALUE = /url\(\s*['"]?(?!#)/i;
 function clearElement(el) {
-  while (el.firstChild) el.removeChild(el.firstChild);
+  while (el.firstChild)
+    el.removeChild(el.firstChild);
 }
 function isSvgMarkup(value) {
   const trimmed = value.trim();
@@ -2953,7 +3310,8 @@ function sanitizeStyle(value) {
 }
 function sanitizeElement(el) {
   const tag = el.tagName.toLowerCase();
-  if (!SVG_TAGS.has(tag)) return false;
+  if (!SVG_TAGS.has(tag))
+    return false;
   Array.from(el.attributes).forEach((attr) => {
     const name = attr.name;
     const lower = name.toLowerCase();
@@ -2964,53 +3322,63 @@ function sanitizeElement(el) {
     }
     if (lower === "style") {
       const sanitized = sanitizeStyle(value);
-      if (sanitized) el.setAttribute(name, sanitized);
-      else el.removeAttribute(name);
+      if (sanitized)
+        el.setAttribute(name, sanitized);
+      else
+        el.removeAttribute(name);
     }
   });
   Array.from(el.children).forEach((child) => {
-    if (!sanitizeElement(child)) child.remove();
+    if (!sanitizeElement(child))
+      child.remove();
   });
   return true;
 }
 function sanitizeSvgIcon(value) {
-  if (!value) return void 0;
+  if (!value)
+    return void 0;
   const trimmed = value.trim();
-  if (!isSvgMarkup(trimmed)) return void 0;
+  if (!isSvgMarkup(trimmed))
+    return void 0;
   const template = document.createElement("template");
   template.innerHTML = trimmed;
   const svg = template.content.firstElementChild;
-  if (!svg || svg.tagName.toLowerCase() !== "svg") return void 0;
-  if (!sanitizeElement(svg)) return void 0;
+  if (!svg || svg.tagName.toLowerCase() !== "svg")
+    return void 0;
+  if (!sanitizeElement(svg))
+    return void 0;
   return svg.outerHTML;
 }
 function appendSanitizedSvg(target, svgMarkup) {
   const sanitized = sanitizeSvgIcon(svgMarkup);
-  if (!sanitized) return false;
+  if (!sanitized)
+    return false;
   const template = document.createElement("template");
   template.innerHTML = sanitized;
   const svg = template.content.firstElementChild;
-  if (!svg) return false;
+  if (!svg)
+    return false;
   target.appendChild(svg);
   return true;
 }
 function renderIconLike(target, icon, fallbackIcon = "box") {
   clearElement(target);
   if (!icon) {
-    (0, import_obsidian12.setIcon)(target, fallbackIcon);
+    (0, import_obsidian13.setIcon)(target, fallbackIcon);
     return;
   }
   const trimmed = icon.trim();
   if (isSvgMarkup(trimmed)) {
-    if (appendSanitizedSvg(target, trimmed)) return;
-    (0, import_obsidian12.setIcon)(target, fallbackIcon);
+    if (appendSanitizedSvg(target, trimmed))
+      return;
+    (0, import_obsidian13.setIcon)(target, fallbackIcon);
     return;
   }
   if (!trimmed.includes("<") && !trimmed.includes(">")) {
-    (0, import_obsidian12.setIcon)(target, trimmed);
+    (0, import_obsidian13.setIcon)(target, trimmed);
     return;
   }
-  (0, import_obsidian12.setIcon)(target, fallbackIcon);
+  (0, import_obsidian13.setIcon)(target, fallbackIcon);
 }
 function getElementSvgIcon(el) {
   const svg = el.querySelector("svg");
@@ -3043,16 +3411,21 @@ var RibbonFeature = class {
     return this.plugin.settings.mySideBar.ribbon;
   }
   async onload() {
-    if (this.isLoaded || !this.settings.enabled) return;
+    if (this.isLoaded || !this.settings.enabled)
+      return;
     this.isLoaded = true;
     const generation = ++this.loadGeneration;
     const runInit = () => {
-      if (generation !== this.loadGeneration) return;
-      if (!this.isLoaded) return;
+      if (generation !== this.loadGeneration)
+        return;
+      if (!this.isLoaded)
+        return;
       this.init();
     };
-    if (this.app.workspace.layoutReady) runInit();
-    else this.app.workspace.onLayoutReady(runInit);
+    if (this.app.workspace.layoutReady)
+      runInit();
+    else
+      this.app.workspace.onLayoutReady(runInit);
   }
   onunload() {
     var _a;
@@ -3076,26 +3449,32 @@ var RibbonFeature = class {
       el.removeClass("assistant-ribbon-hidden");
     };
     (_a = this.ribbonActions) == null ? void 0 : _a.removeClass("assistant-ribbon-loading");
-    if (this.ribbonActions) Array.from(this.ribbonActions.children).forEach((el) => resetEl(el));
-    if (this.ribbonSettings) Array.from(this.ribbonSettings.children).forEach((el) => resetEl(el));
+    if (this.ribbonActions)
+      Array.from(this.ribbonActions.children).forEach((el) => resetEl(el));
+    if (this.ribbonSettings)
+      Array.from(this.ribbonSettings.children).forEach((el) => resetEl(el));
     this.restoreOriginalPlacements();
     this.ribbonActions = null;
     this.ribbonSettings = null;
   }
   init() {
     var _a;
-    if (!this.isLoaded) return;
-    if (this.initTimer !== null || this.observer !== null) return;
+    if (!this.isLoaded)
+      return;
+    if (this.initTimer !== null || this.observer !== null)
+      return;
     const ribbon = document.querySelector(".workspace-ribbon.mod-left");
-    if (!ribbon) return;
+    if (!ribbon)
+      return;
     this.ribbonActions = ribbon.querySelector(".side-dock-actions");
     this.ribbonSettings = ribbon.querySelector(".side-dock-settings");
-    if (!this.ribbonActions && !this.ribbonSettings) return;
+    if (!this.ribbonActions && !this.ribbonSettings)
+      return;
     (_a = this.ribbonActions) == null ? void 0 : _a.addClass("assistant-ribbon-loading");
     const configuredDelay = this.plugin.settings.mySideBar.ribbon.ribbonDisplayDelay || 1e3;
     let delayMs = configuredDelay;
     if (this.plugin.settings.myPlugins.enabled) {
-      const deviceSettings = this.plugin.settings.myPlugins.dualConfigs && import_obsidian13.Platform.isMobile ? this.plugin.settings.myPlugins.mobile || this.plugin.settings.myPlugins.desktop : this.plugin.settings.myPlugins.desktop;
+      const deviceSettings = this.plugin.settings.myPlugins.dualConfigs && import_obsidian14.Platform.isMobile ? this.plugin.settings.myPlugins.mobile || this.plugin.settings.myPlugins.desktop : this.plugin.settings.myPlugins.desktop;
       const maxDelay = Math.max(deviceSettings.shortDelaySeconds, deviceSettings.longDelaySeconds);
       delayMs = maxDelay * 1e3 + configuredDelay;
     } else {
@@ -3104,12 +3483,15 @@ var RibbonFeature = class {
     this.initTimer = window.setTimeout(async () => {
       var _a2;
       this.initTimer = null;
-      if (!this.isLoaded) return;
+      if (!this.isLoaded)
+        return;
       await this.processRibbon();
-      if (!this.isLoaded) return;
+      if (!this.isLoaded)
+        return;
       (_a2 = this.ribbonActions) == null ? void 0 : _a2.removeClass("assistant-ribbon-loading");
       this.observer = new MutationObserver((mutations) => {
-        if (this.isInternalChange) return;
+        if (this.isInternalChange)
+          return;
         let shouldUpdate = false;
         for (const mutation of mutations) {
           if (mutation.type === "childList") {
@@ -3121,24 +3503,30 @@ var RibbonFeature = class {
           this.scheduleProcess();
         }
       });
-      if (!this.isLoaded) return;
-      if (this.ribbonActions) this.observer.observe(this.ribbonActions, { childList: true });
-      if (this.ribbonSettings) this.observer.observe(this.ribbonSettings, { childList: true });
+      if (!this.isLoaded)
+        return;
+      if (this.ribbonActions)
+        this.observer.observe(this.ribbonActions, { childList: true });
+      if (this.ribbonSettings)
+        this.observer.observe(this.ribbonSettings, { childList: true });
     }, delayMs);
   }
   scheduleProcess() {
-    if (!this.isLoaded) return;
+    if (!this.isLoaded)
+      return;
     if (this.observerTimer !== null) {
       window.clearTimeout(this.observerTimer);
     }
     this.observerTimer = window.setTimeout(() => {
-      if (!this.isLoaded) return;
+      if (!this.isLoaded)
+        return;
       void this.processRibbon().catch((e) => console.error("Assistant: Failed to process ribbon", e));
       this.observerTimer = null;
     }, 200);
   }
   async processRibbon() {
-    if (!this.isLoaded || !this.ribbonActions && !this.ribbonSettings) return;
+    if (!this.isLoaded || !this.ribbonActions && !this.ribbonSettings)
+      return;
     const actionsChildren = this.ribbonActions ? Array.from(this.ribbonActions.children) : [];
     const settingsChildren = this.ribbonSettings ? Array.from(this.ribbonSettings.children) : [];
     const domElementsMap = /* @__PURE__ */ new Map();
@@ -3157,7 +3545,8 @@ var RibbonFeature = class {
     const settingsElements = this.settings.elements;
     let maxOrder = 0;
     Object.values(settingsElements).forEach((el) => {
-      if (el.order > maxOrder) maxOrder = el.order;
+      if (el.order > maxOrder)
+        maxOrder = el.order;
     });
     let changed = false;
     for (const [id, el] of domElementsMap.entries()) {
@@ -3224,13 +3613,18 @@ var RibbonFeature = class {
     await this.processRibbon();
   }
   refreshAfterSoftStartup() {
-    if (!this.isLoaded) return;
-    if (this.initTimer !== null) return;
-    if (!this.ribbonActions && !this.ribbonSettings) this.init();
-    else this.scheduleProcess();
+    if (!this.isLoaded)
+      return;
+    if (this.initTimer !== null)
+      return;
+    if (!this.ribbonActions && !this.ribbonSettings)
+      this.init();
+    else
+      this.scheduleProcess();
   }
   rememberPlacement(el) {
-    if (this.originalPlacements.has(el) || !el.parentElement) return;
+    if (this.originalPlacements.has(el) || !el.parentElement)
+      return;
     const parent = el.parentElement;
     const marker = document.createComment("obsidian-workspace-assistant-ribbon-placement");
     parent.insertBefore(marker, el);
@@ -3252,7 +3646,8 @@ var RibbonFeature = class {
         placement.marker.remove();
         return;
       }
-      if (!placement.parent.isConnected || !el.isConnected) return;
+      if (!placement.parent.isConnected || !el.isConnected)
+        return;
       const nextSibling = ((_a = placement.nextSibling) == null ? void 0 : _a.parentNode) === placement.parent ? placement.nextSibling : null;
       placement.parent.insertBefore(el, nextSibling);
     });
@@ -3261,7 +3656,7 @@ var RibbonFeature = class {
 };
 
 // src/sidebar/features/tabs.ts
-var import_obsidian14 = require("obsidian");
+var import_obsidian15 = require("obsidian");
 var IGNORED_VIEW_ICONS = /* @__PURE__ */ new Set([
   "",
   "help",
@@ -3279,9 +3674,11 @@ var IGNORED_VIEW_ICONS = /* @__PURE__ */ new Set([
 function getSidebarTabIcon(leaf) {
   const view = leaf.view;
   const icon = typeof view.getIcon === "function" ? view.getIcon() : view.icon;
-  if (typeof icon !== "string") return void 0;
+  if (typeof icon !== "string")
+    return void 0;
   const normalizedIcon = icon.trim();
-  if (!normalizedIcon || IGNORED_VIEW_ICONS.has(normalizedIcon)) return void 0;
+  if (!normalizedIcon || IGNORED_VIEW_ICONS.has(normalizedIcon))
+    return void 0;
   return normalizedIcon;
 }
 var SidebarTabsFeature = class {
@@ -3299,27 +3696,37 @@ var SidebarTabsFeature = class {
   }
   async onload() {
     var _a;
-    if (this.isLoaded || !((_a = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _a.enabled)) return;
+    if (this.isLoaded || !((_a = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _a.enabled))
+      return;
     this.isLoaded = true;
     const generation = ++this.loadGeneration;
     const scheduleScan = () => {
-      if (generation !== this.loadGeneration) return;
-      if (!this.isLoaded) return;
-      if (this.scanTimer !== null) return;
+      if (generation !== this.loadGeneration)
+        return;
+      if (!this.isLoaded)
+        return;
+      if (this.scanTimer !== null)
+        return;
       this.scanTimer = window.setTimeout(() => {
-        if (generation !== this.loadGeneration) return;
-        if (!this.isLoaded) return;
+        if (generation !== this.loadGeneration)
+          return;
+        if (!this.isLoaded)
+          return;
         void this.scanAndApply({ preserveHidden: true }).catch((e) => console.error("Assistant: Failed to scan sidebar tabs", e));
         this.scanTimer = null;
       }, 1e3);
     };
-    if (this.app.workspace.layoutReady) scheduleScan();
-    else this.app.workspace.onLayoutReady(scheduleScan);
+    if (this.app.workspace.layoutReady)
+      scheduleScan();
+    else
+      this.app.workspace.onLayoutReady(scheduleScan);
   }
   async scanAndApply(options = {}) {
-    if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled) return;
+    if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled)
+      return;
     await this.scan(options);
-    if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled) return;
+    if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled)
+      return;
     await this.applyLayout();
   }
   async scan(options = {}) {
@@ -3328,10 +3735,12 @@ var SidebarTabsFeature = class {
     let order = 0;
     const slaveIds = new Set((settings.bindings || []).map((binding) => binding.slaveId));
     const processSplit = (split, side) => {
-      if (!split) return;
+      if (!split)
+        return;
       this.iterateLeavesInSplit(split, (leaf) => {
         const viewType = leaf.view.getViewType();
-        if (leaf.view.containerEl.dataset.assistantContextualSlave === "true") return;
+        if (leaf.view.containerEl.dataset.assistantContextualSlave === "true")
+          return;
         const icon = getSidebarTabIcon(leaf);
         if (slaveIds.has(viewType)) {
           if (!settings.elements[viewType]) {
@@ -3392,7 +3801,8 @@ var SidebarTabsFeature = class {
     for (const binding of settings.bindings || []) {
       const master = settings.elements[binding.masterId];
       const slave = settings.elements[binding.slaveId];
-      if (!master || !slave) continue;
+      if (!master || !slave)
+        continue;
       if (slave.visible) {
         slave.visible = false;
         changed = true;
@@ -3414,15 +3824,18 @@ var SidebarTabsFeature = class {
   async applyLayout() {
     var _a, _b;
     const settings = this.plugin.settings.mySideBar.tabs;
-    if (!this.isLoaded || !settings.enabled) return;
+    if (!this.isLoaded || !settings.enabled)
+      return;
     const elements = Object.values(settings.elements);
     const leftItems = elements.filter((e) => e.side === "left" && e.visible).sort((a, b) => a.order - b.order);
     const rightItems = elements.filter((e) => e.side === "right" && e.visible).sort((a, b) => a.order - b.order);
     const getSplitIds = (split) => {
-      if (!split) return [];
+      if (!split)
+        return [];
       const ids = [];
       this.iterateLeavesInSplit(split, (leaf) => {
-        if (leaf.view.containerEl.dataset.assistantContextualSlave === "true") return;
+        if (leaf.view.containerEl.dataset.assistantContextualSlave === "true")
+          return;
         ids.push(leaf.view.getViewType());
       });
       return ids;
@@ -3440,8 +3853,10 @@ var SidebarTabsFeature = class {
     const viewStates = {};
     const leavesToDetach = [];
     const processSide = (split, isMatch) => {
-      if (isMatch) return;
-      if (!split) return;
+      if (isMatch)
+        return;
+      if (!split)
+        return;
       this.iterateLeavesInSplit(split, (leaf) => {
         const type = leaf.view.getViewType();
         if (settings.elements[type]) {
@@ -3452,18 +3867,25 @@ var SidebarTabsFeature = class {
     };
     processSide(this.app.workspace.leftSplit, isLeftMatch);
     processSide(this.app.workspace.rightSplit, isRightMatch);
-    if (!this.isLoaded || !settings.enabled) return;
+    if (!this.isLoaded || !settings.enabled)
+      return;
     leavesToDetach.forEach((leaf) => leaf.detach());
-    if (!this.isLoaded || !settings.enabled) return;
-    if (!isLeftMatch) await this.openInSplit(leftItems, "left", viewStates);
-    if (!this.isLoaded || !settings.enabled) return;
-    if (!isRightMatch) await this.openInSplit(rightItems, "right", viewStates);
-    if (!this.isLoaded || !settings.enabled) return;
+    if (!this.isLoaded || !settings.enabled)
+      return;
+    if (!isLeftMatch)
+      await this.openInSplit(leftItems, "left", viewStates);
+    if (!this.isLoaded || !settings.enabled)
+      return;
+    if (!isRightMatch)
+      await this.openInSplit(rightItems, "right", viewStates);
+    if (!this.isLoaded || !settings.enabled)
+      return;
     await ((_b = this.onLayoutApplied) == null ? void 0 : _b.call(this));
   }
   async openInSplit(items, side, viewStates) {
     for (const item of items) {
-      if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled) return;
+      if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled)
+        return;
       const leaf = side === "left" ? this.app.workspace.getLeftLeaf(false) : this.app.workspace.getRightLeaf(false);
       if (!leaf) {
         console.error(`Assistant: Failed to create ${side} sidebar leaf for ${item.id}`);
@@ -3503,7 +3925,7 @@ var SidebarTabsFeature = class {
           return true;
         });
         if (settings.bindings.length < initialLength) {
-          new import_obsidian14.Notice(t("Binding Removed"));
+          new import_obsidian15.Notice(t("Binding Removed"));
         }
       }
       await this.plugin.saveSettings();
@@ -3526,7 +3948,8 @@ var SidebarTabsFeature = class {
     this.appliedRefreshId = 0;
   }
   refreshAfterSoftStartup() {
-    if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled) return;
+    if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled)
+      return;
     this.refreshRequestId++;
     if (this.isRefreshing) {
       return;
@@ -3540,7 +3963,8 @@ var SidebarTabsFeature = class {
     }, 250);
   }
   async runSoftStartupRefresh() {
-    if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled) return;
+    if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled)
+      return;
     if (this.isRefreshing) {
       return;
     }
@@ -3573,7 +3997,7 @@ var SidebarTabsFeature = class {
 };
 
 // src/sidebar/features/contextual-split.ts
-var import_obsidian15 = require("obsidian");
+var import_obsidian16 = require("obsidian");
 var ContextualSplitFeature = class {
   constructor(app, plugin) {
     // Store original visual states of master tabs: { "side-viewType": { icon: string, title: string } }
@@ -3593,17 +4017,21 @@ var ContextualSplitFeature = class {
     this.plugin = plugin;
   }
   onload() {
-    if (this.isLoaded) return;
+    if (this.isLoaded)
+      return;
     this.isLoaded = true;
     const generation = ++this.loadGeneration;
-    this.observer = new MutationObserver((0, import_obsidian15.debounce)(() => {
-      if (!this.isLoaded) return;
+    this.observer = new MutationObserver((0, import_obsidian16.debounce)(() => {
+      if (!this.isLoaded)
+        return;
       this.applyAllMasquerades();
     }, 50));
     const runInit = () => {
       var _a, _b;
-      if (generation !== this.loadGeneration) return;
-      if (!this.isLoaded) return;
+      if (generation !== this.loadGeneration)
+        return;
+      if (!this.isLoaded)
+        return;
       this.cleanOrphans();
       const leftSplit = this.app.workspace.leftSplit;
       const rightSplit = this.app.workspace.rightSplit;
@@ -3624,21 +4052,24 @@ var ContextualSplitFeature = class {
       });
     }
     this.listeners.push(
-      this.app.workspace.on("layout-change", (0, import_obsidian15.debounce)(() => {
-        if (!this.isLoaded) return;
+      this.app.workspace.on("layout-change", (0, import_obsidian16.debounce)(() => {
+        if (!this.isLoaded)
+          return;
         this.applyAllMasquerades();
         void this.checkActiveBindingValidity();
       }, 200))
     );
     this.listeners.push(
-      this.app.workspace.on("resize", (0, import_obsidian15.debounce)(() => {
-        if (!this.isLoaded) return;
+      this.app.workspace.on("resize", (0, import_obsidian16.debounce)(() => {
+        if (!this.isLoaded)
+          return;
         this.saveSplitState();
       }, 500))
     );
     this.listeners.push(
-      this.app.workspace.on("active-leaf-change", (0, import_obsidian15.debounce)((leaf) => {
-        if (this.isLoaded && leaf) void this.handleActiveLeaf(leaf);
+      this.app.workspace.on("active-leaf-change", (0, import_obsidian16.debounce)((leaf) => {
+        if (this.isLoaded && leaf)
+          void this.handleActiveLeaf(leaf);
       }, 50, true))
     );
   }
@@ -3672,7 +4103,8 @@ var ContextualSplitFeature = class {
   }
   cleanOrphans() {
     const removeOrphans = (split) => {
-      if (!split) return;
+      if (!split)
+        return;
       const toDetach = [];
       this.iterateLeavesInSplit(split, (leaf) => {
         if (leaf.view.containerEl.dataset.assistantContextualSlave === "true") {
@@ -3709,16 +4141,21 @@ var ContextualSplitFeature = class {
   getLeafSide(leaf) {
     var _a;
     const container = (_a = leaf.view) == null ? void 0 : _a.containerEl;
-    if (!container) return "unknown";
-    if (container.closest(".mod-left-split")) return "left";
-    if (container.closest(".mod-right-split")) return "right";
+    if (!container)
+      return "unknown";
+    if (container.closest(".mod-left-split"))
+      return "left";
+    if (container.closest(".mod-right-split"))
+      return "right";
     return "unknown";
   }
   async handleActiveLeaf(leaf) {
     var _a;
-    if (!((_a = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _a.enabled)) return;
+    if (!((_a = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _a.enabled))
+      return;
     const side = this.getLeafSide(leaf);
-    if (side === "unknown") return;
+    if (side === "unknown")
+      return;
     const viewType = leaf.view.getViewType();
     const binding = (this.plugin.settings.mySideBar.tabs.bindings || []).find((candidate) => candidate.masterId === viewType);
     if (binding) {
@@ -3730,7 +4167,8 @@ var ContextualSplitFeature = class {
   }
   async checkActiveBindingValidity() {
     var _a;
-    if (!this.isLoaded || !((_a = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _a.enabled)) return;
+    if (!this.isLoaded || !((_a = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _a.enabled))
+      return;
     await Promise.all([
       this.requestSideReconciliation("left"),
       this.requestSideReconciliation("right")
@@ -3754,7 +4192,8 @@ var ContextualSplitFeature = class {
     const generation = this.loadGeneration;
     const previous = this.sideOperationQueues.get(side) || Promise.resolve();
     const run = previous.catch((e) => console.error(`Assistant: Contextual split ${side} operation failed`, e)).then(async () => {
-      if (!this.isLoaded || generation !== this.loadGeneration) return;
+      if (!this.isLoaded || generation !== this.loadGeneration)
+        return;
       await operation(generation);
     }).catch((e) => console.error(`Assistant: Contextual split ${side} operation failed`, e));
     this.sideOperationQueues.set(side, run);
@@ -3768,7 +4207,8 @@ var ContextualSplitFeature = class {
   }
   async reconcileSide(side, generation) {
     var _a;
-    if (!this.isLoaded || generation !== this.loadGeneration) return;
+    if (!this.isLoaded || generation !== this.loadGeneration)
+      return;
     const desired = this.findVisibleBinding(side);
     const current = this.activeBindings.get(side);
     if (!desired) {
@@ -3787,7 +4227,8 @@ var ContextualSplitFeature = class {
         this.activeBindings.delete(side);
       }
     }
-    if (!this.isLoaded || generation !== this.loadGeneration) return;
+    if (!this.isLoaded || generation !== this.loadGeneration)
+      return;
     const slaveLeaves = this.findSlaveLeaves(desired.binding.slaveId, side);
     const slaveLeaf = slaveLeaves.shift() || null;
     slaveLeaves.forEach((duplicate) => {
@@ -3814,7 +4255,8 @@ var ContextualSplitFeature = class {
     if (preferred) {
       const binding = bindings.find((candidate) => this.bindingsMatch(candidate, preferred.binding));
       const isVisible = binding && preferred.leaf.view.getViewType() === binding.masterId && this.getLeafSide(preferred.leaf) === side && preferred.leaf.view.containerEl.isShown();
-      if (binding && isVisible) return { binding, masterLeaf: preferred.leaf };
+      if (binding && isVisible)
+        return { binding, masterLeaf: preferred.leaf };
       this.preferredMasterLeaves.delete(side);
     }
     const active = this.activeBindings.get(side);
@@ -3822,12 +4264,14 @@ var ContextualSplitFeature = class {
       const binding = bindings.find((candidate) => this.bindingsMatch(candidate, active));
       if (binding) {
         const masterLeaf = this.findVisibleMasterLeaf(binding.masterId, side);
-        if (masterLeaf) return { binding, masterLeaf };
+        if (masterLeaf)
+          return { binding, masterLeaf };
       }
     }
     for (const binding of bindings) {
       const masterLeaf = this.findVisibleMasterLeaf(binding.masterId, side);
-      if (masterLeaf) return { binding, masterLeaf };
+      if (masterLeaf)
+        return { binding, masterLeaf };
     }
     return null;
   }
@@ -3842,8 +4286,10 @@ var ContextualSplitFeature = class {
   isMasterVisible(masterId, side) {
     const leaves = this.findLeavesByType(masterId);
     return leaves.some((l) => {
-      if (!l.view.containerEl.isShown()) return false;
-      if (side && this.getLeafSide(l) !== side) return false;
+      if (!l.view.containerEl.isShown())
+        return false;
+      if (side && this.getLeafSide(l) !== side)
+        return false;
       return true;
     });
   }
@@ -3852,16 +4298,19 @@ var ContextualSplitFeature = class {
       const slaveLeaf = this.findUniqueSlaveLeaf(binding.slaveId, side);
       if (slaveLeaf) {
         const slaveSide = this.getLeafSide(slaveLeaf);
-        if (slaveSide !== side) return;
+        if (slaveSide !== side)
+          return;
         const parent = slaveLeaf.parent;
         if (parent && typeof parent.dimension === "number") {
           let dim = parent.dimension;
           dim = Math.round(dim);
-          if (dim < 10) dim = 10;
-          if (dim > 90) dim = 90;
+          if (dim < 10)
+            dim = 10;
+          if (dim > 90)
+            dim = 90;
           if (binding.splitRatio !== dim) {
             binding.splitRatio = dim;
-            this.plugin.saveSettings();
+            void this.plugin.saveSettings().catch(reportApplyError);
           }
         }
       }
@@ -3869,15 +4318,18 @@ var ContextualSplitFeature = class {
   }
   async activateSplit(masterLeaf, binding) {
     const side = this.getLeafSide(masterLeaf);
-    if (side === "unknown") return;
+    if (side === "unknown")
+      return;
     await this.enqueueSideOperation(side, async (generation) => {
-      if (!this.isMasterVisible(binding.masterId, side)) return;
+      if (!this.isMasterVisible(binding.masterId, side))
+        return;
       await this.activateSplitNow(masterLeaf, binding, side, generation);
     });
   }
   async activateSplitNow(masterLeaf, binding, side, generation) {
     var _a;
-    if (!this.isLoaded || generation !== this.loadGeneration) return;
+    if (!this.isLoaded || generation !== this.loadGeneration)
+      return;
     let slaveLeaf = this.findUniqueSlaveLeaf(binding.slaveId, side);
     if (!slaveLeaf) {
       try {
@@ -3903,7 +4355,8 @@ var ContextualSplitFeature = class {
         }
         return;
       }
-      if (this.pendingSlaveLeaves.get(side) !== slaveLeaf) return;
+      if (this.pendingSlaveLeaves.get(side) !== slaveLeaf)
+        return;
       this.pendingSlaveLeaves.delete(side);
       const desired = this.findVisibleBinding(side);
       const isCurrent = this.isLoaded && generation === this.loadGeneration && ((_a = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _a.enabled) && this.bindingsMatch(desired == null ? void 0 : desired.binding, binding) && (desired == null ? void 0 : desired.masterLeaf) === masterLeaf && this.getLeafSide(slaveLeaf) === side && slaveLeaf.view.getViewType() === binding.slaveId;
@@ -3916,7 +4369,8 @@ var ContextualSplitFeature = class {
         return;
       }
       slaveLeaf.view.containerEl.dataset.assistantContextualSlave = "true";
-      if (!desired) return;
+      if (!desired)
+        return;
       binding = desired.binding;
       masterLeaf = desired.masterLeaf;
     }
@@ -3931,8 +4385,10 @@ var ContextualSplitFeature = class {
       if (typeof parent.setDimension === "function") {
         let dim = (_a = binding.splitRatio) != null ? _a : 50;
         dim = Math.round(dim);
-        if (dim < 10) dim = 10;
-        if (dim > 90) dim = 90;
+        if (dim < 10)
+          dim = 10;
+        if (dim > 90)
+          dim = 90;
         const split = parent.parent;
         if (split && split.children) {
           const others = split.children.filter((c) => c !== parent);
@@ -3972,7 +4428,8 @@ var ContextualSplitFeature = class {
   }
   cleanupOrphanSlavesOnSide(side) {
     const split = side === "left" ? this.app.workspace.leftSplit : this.app.workspace.rightSplit;
-    if (!split) return;
+    if (!split)
+      return;
     const pending = this.pendingSlaveLeaves.get(side);
     const orphanLeaves = [];
     this.iterateLeavesInSplit(split, (leaf) => {
@@ -3993,7 +4450,8 @@ var ContextualSplitFeature = class {
   findLeavesByType(type) {
     const leaves = [];
     this.app.workspace.iterateAllLeaves((l) => {
-      if (l.view.getViewType() === type) leaves.push(l);
+      if (l.view.getViewType() === type)
+        leaves.push(l);
     });
     return leaves;
   }
@@ -4003,9 +4461,11 @@ var ContextualSplitFeature = class {
   findSlaveLeaves(type, side) {
     const found = [];
     const checkSplit = (split) => {
-      if (!split) return;
+      if (!split)
+        return;
       this.iterateLeavesInSplit(split, (l) => {
-        if (side && this.getLeafSide(l) !== side) return;
+        if (side && this.getLeafSide(l) !== side)
+          return;
         if (l.view.getViewType() === type && l.view.containerEl.dataset.assistantContextualSlave === "true") {
           found.push(l);
         }
@@ -4029,7 +4489,8 @@ var ContextualSplitFeature = class {
     visit(split);
   }
   applyVisualOverride(leaf, binding) {
-    if (!binding.groupName && !binding.groupSvg) return;
+    if (!binding.groupName && !binding.groupSvg)
+      return;
     const viewType = leaf.view.getViewType();
     const stateKey = this.getStateKey(leaf);
     if (!this.originalStates.has(stateKey)) {
@@ -4061,7 +4522,8 @@ var ContextualSplitFeature = class {
   restoreVisuals(leaf, viewType) {
     const stateKey = this.getStateKey(leaf);
     const original = this.originalStates.get(stateKey);
-    if (!original) return;
+    if (!original)
+      return;
     const workspaceTabs = leaf.parent;
     if (workspaceTabs && workspaceTabs.tabHeaderContainerEl) {
       const header = workspaceTabs.tabHeaderContainerEl.querySelector(`.workspace-tab-header[data-type="${viewType}"]`);
@@ -4074,7 +4536,7 @@ var ContextualSplitFeature = class {
         const iconEl = header.querySelector(".workspace-tab-header-inner-icon");
         if (iconEl) {
           iconEl.empty();
-          (0, import_obsidian15.setIcon)(iconEl, original.icon);
+          (0, import_obsidian16.setIcon)(iconEl, original.icon);
         }
         header.removeClass("assistant-contextual-group-tab");
       }
@@ -4100,17 +4562,21 @@ var SidebarManager = class {
   }
   async onload() {
     var _a, _b, _c;
-    if (this.isLoaded || !this.plugin.settings.mySideBar.enabled) return;
+    if (this.isLoaded || !this.plugin.settings.mySideBar.enabled)
+      return;
     this.isLoaded = true;
-    if ((_a = this.plugin.settings.mySideBar.autoHide) == null ? void 0 : _a.enabled) this.autoHideFeature.onload();
-    if ((_b = this.plugin.settings.mySideBar.ribbon) == null ? void 0 : _b.enabled) await this.ribbonFeature.onload();
+    if ((_a = this.plugin.settings.mySideBar.autoHide) == null ? void 0 : _a.enabled)
+      this.autoHideFeature.onload();
+    if ((_b = this.plugin.settings.mySideBar.ribbon) == null ? void 0 : _b.enabled)
+      await this.ribbonFeature.onload();
     if ((_c = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _c.enabled) {
       await this.tabsFeature.onload();
       this.contextualFeature.onload();
     }
   }
   onunload() {
-    if (!this.isLoaded) return;
+    if (!this.isLoaded)
+      return;
     this.isLoaded = false;
     this.autoHideFeature.onunload();
     this.ribbonFeature.onunload();
@@ -4119,17 +4585,20 @@ var SidebarManager = class {
   }
   refreshAfterSoftStartup() {
     var _a, _b;
-    if (!this.isLoaded || !this.plugin.settings.mySideBar.enabled) return;
-    if ((_a = this.plugin.settings.mySideBar.ribbon) == null ? void 0 : _a.enabled) this.ribbonFeature.refreshAfterSoftStartup();
-    if ((_b = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _b.enabled) this.tabsFeature.refreshAfterSoftStartup();
+    if (!this.isLoaded || !this.plugin.settings.mySideBar.enabled)
+      return;
+    if ((_a = this.plugin.settings.mySideBar.ribbon) == null ? void 0 : _a.enabled)
+      this.ribbonFeature.refreshAfterSoftStartup();
+    if ((_b = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _b.enabled)
+      this.tabsFeature.refreshAfterSoftStartup();
   }
 };
 
 // src/sidebar/settings-ui.ts
-var import_obsidian17 = require("obsidian");
+var import_obsidian18 = require("obsidian");
 
 // src/sidebar/group-modal.ts
-var import_obsidian16 = require("obsidian");
+var import_obsidian17 = require("obsidian");
 
 // src/settings-list.ts
 var obsidian2 = __toESM(require("obsidian"));
@@ -4138,7 +4607,8 @@ function createSettingsList(container, heading) {
   if (typeof SettingGroup === "function") {
     const group2 = new SettingGroup(container);
     group2.addClass("assistant-settings-group");
-    if (heading) group2.setHeading(heading);
+    if (heading)
+      group2.setHeading(heading);
     let list = group2.listEl;
     if (!list) {
       group2.addSetting((setting) => {
@@ -4152,12 +4622,13 @@ function createSettingsList(container, heading) {
     }
   }
   const group = container.createDiv("assistant-settings-group");
-  if (heading) group.createEl("h3", { text: heading, cls: "assistant-settings-heading" });
+  if (heading)
+    group.createEl("h3", { text: heading, cls: "assistant-settings-heading" });
   return group.createDiv("assistant-settings-list");
 }
 
 // src/sidebar/group-modal.ts
-var GroupModal = class extends import_obsidian16.Modal {
+var GroupModal = class extends import_obsidian17.Modal {
   constructor(app, manager, onSubmit) {
     super(app);
     this.masterId = "";
@@ -4173,11 +4644,11 @@ var GroupModal = class extends import_obsidian16.Modal {
     contentEl.addClass("workspace-assistant-settings-modal");
     contentEl.createEl("h2", { text: t("Add New Group") });
     const fields = createSettingsList(contentEl);
-    new import_obsidian16.Setting(fields).setName(t("Master View ID")).setDesc(t("The view ID of the main tab (will be replaced by the group tab)")).addText((text) => text.onChange((value) => this.masterId = value));
-    new import_obsidian16.Setting(fields).setName(t("Slave View ID")).setDesc(t("The view ID of the split tab (hidden until group is active)")).addText((text) => text.onChange((value) => this.slaveId = value));
-    new import_obsidian16.Setting(fields).setName(t("Group Name")).setDesc(t("Name to display on the tab")).addText((text) => text.onChange((value) => this.groupName = value));
-    new import_obsidian16.Setting(fields).setName(t("Group Icon")).setDesc(t("SVG Code or Lucide Icon Name")).addTextArea((text) => text.setPlaceholder('<svg...> or "star"').onChange((value) => this.groupSvg = value));
-    new import_obsidian16.Setting(fields).addButton((btn) => btn.setButtonText(t("Add Group")).setCta().onClick(async () => {
+    new import_obsidian17.Setting(fields).setName(t("Master View ID")).setDesc(t("The view ID of the main tab (will be replaced by the group tab)")).addText((text) => text.onChange((value) => this.masterId = value));
+    new import_obsidian17.Setting(fields).setName(t("Slave View ID")).setDesc(t("The view ID of the split tab (hidden until group is active)")).addText((text) => text.onChange((value) => this.slaveId = value));
+    new import_obsidian17.Setting(fields).setName(t("Group Name")).setDesc(t("Name to display on the tab")).addText((text) => text.onChange((value) => this.groupName = value));
+    new import_obsidian17.Setting(fields).setName(t("Group Icon")).setDesc(t("SVG Code or Lucide Icon Name")).addTextArea((text) => text.setPlaceholder('<svg...> or "star"').onChange((value) => this.groupSvg = value));
+    new import_obsidian17.Setting(fields).addButton((btn) => btn.setButtonText(t("Add Group")).setCta().onClick(async () => {
       if (await this.createGroup()) {
         this.close();
         this.onSubmit();
@@ -4191,22 +4662,23 @@ var GroupModal = class extends import_obsidian16.Modal {
   async createGroup() {
     const settings = this.manager.plugin.settings.mySideBar.tabs;
     if (!this.masterId || !this.slaveId) {
-      new import_obsidian16.Notice(t("Error: Invalid ID"));
+      new import_obsidian17.Notice(t("Error: Invalid ID"));
       return false;
     }
     const masterParams = settings.elements[this.masterId];
     const slaveParams = settings.elements[this.slaveId];
     if (!masterParams || !slaveParams) {
-      new import_obsidian16.Notice(t("Error: Invalid ID"));
+      new import_obsidian17.Notice(t("Error: Invalid ID"));
       return false;
     }
     if (masterParams.side !== slaveParams.side) {
-      new import_obsidian16.Notice(t("Error: Same Side"));
+      new import_obsidian17.Notice(t("Error: Same Side"));
       return false;
     }
-    if (!settings.bindings) settings.bindings = [];
+    if (!settings.bindings)
+      settings.bindings = [];
     if (settings.bindings.some((b) => b.masterId === this.masterId)) {
-      new import_obsidian16.Notice(t("Error: Master ID already bound"));
+      new import_obsidian17.Notice(t("Error: Master ID already bound"));
       return false;
     }
     const newBinding = {
@@ -4231,19 +4703,25 @@ var GroupModal = class extends import_obsidian16.Modal {
 
 // src/sidebar/settings-ui.ts
 function renderSidebarSettings(containerEl, manager, refresh) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   createToggledSubSection(
     refresh,
     containerEl,
     "Auto Hide",
-    (_c = (_b = (_a = manager.plugin.settings.mySideBar) == null ? void 0 : _a.autoHide) == null ? void 0 : _b.enabled) != null ? _c : true,
+    () => {
+      var _a, _b, _c;
+      return (_c = (_b = (_a = manager.plugin.settings.mySideBar) == null ? void 0 : _a.autoHide) == null ? void 0 : _b.enabled) != null ? _c : true;
+    },
     async (enabled) => {
       if (!manager.plugin.settings.mySideBar.autoHide)
         manager.plugin.settings.mySideBar.autoHide = { ...DEFAULT_MY_SIDEBAR_SETTINGS.autoHide };
       manager.plugin.settings.mySideBar.autoHide.enabled = enabled;
       await manager.plugin.saveSettings();
-      if (enabled) manager.autoHideFeature.onload();
-      else manager.autoHideFeature.onunload();
+      if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.autoHide.enabled !== enabled)
+        return;
+      if (enabled)
+        manager.autoHideFeature.onload();
+      else
+        manager.autoHideFeature.onunload();
     },
     (contentEl) => {
       renderAutoHideSettings(contentEl, manager);
@@ -4253,14 +4731,21 @@ function renderSidebarSettings(containerEl, manager, refresh) {
     refresh,
     containerEl,
     "Ribbon Buttons",
-    (_f = (_e = (_d = manager.plugin.settings.mySideBar) == null ? void 0 : _d.ribbon) == null ? void 0 : _e.enabled) != null ? _f : true,
+    () => {
+      var _a, _b, _c;
+      return (_c = (_b = (_a = manager.plugin.settings.mySideBar) == null ? void 0 : _a.ribbon) == null ? void 0 : _b.enabled) != null ? _c : true;
+    },
     async (enabled) => {
       if (!manager.plugin.settings.mySideBar.ribbon)
         manager.plugin.settings.mySideBar.ribbon = { ...DEFAULT_MY_SIDEBAR_SETTINGS.ribbon };
       manager.plugin.settings.mySideBar.ribbon.enabled = enabled;
       await manager.plugin.saveSettings();
-      if (enabled) await manager.ribbonFeature.onload();
-      else manager.ribbonFeature.onunload();
+      if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.ribbon.enabled !== enabled)
+        return;
+      if (enabled)
+        await manager.ribbonFeature.onload();
+      else
+        manager.ribbonFeature.onunload();
     },
     (contentEl) => {
       renderRibbonSettings(contentEl, manager);
@@ -4270,15 +4755,21 @@ function renderSidebarSettings(containerEl, manager, refresh) {
     refresh,
     containerEl,
     "Sidebar Tabs",
-    (_i = (_h = (_g = manager.plugin.settings.mySideBar) == null ? void 0 : _g.tabs) == null ? void 0 : _h.enabled) != null ? _i : true,
+    () => {
+      var _a, _b, _c;
+      return (_c = (_b = (_a = manager.plugin.settings.mySideBar) == null ? void 0 : _a.tabs) == null ? void 0 : _b.enabled) != null ? _c : true;
+    },
     async (enabled) => {
       if (!manager.plugin.settings.mySideBar.tabs)
         manager.plugin.settings.mySideBar.tabs = { ...DEFAULT_MY_SIDEBAR_SETTINGS.tabs };
       manager.plugin.settings.mySideBar.tabs.enabled = enabled;
       await manager.plugin.saveSettings();
+      if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.tabs.enabled !== enabled)
+        return;
       if (enabled) {
         await manager.tabsFeature.onload();
-        manager.contextualFeature.onload();
+        if (!manager.plugin.settingsWriter.isClosed() && manager.plugin.settings.mySideBar.tabs.enabled)
+          manager.contextualFeature.onload();
       } else {
         manager.contextualFeature.onunload();
         manager.tabsFeature.onunload();
@@ -4297,13 +4788,14 @@ function createToggledSubSection(refresh, containerEl, key, isEnabled, onToggle,
       key,
       void 0,
       { type: "toggle" },
-      () => isEnabled,
+      isEnabled,
       async (value) => {
         await onToggle(value);
         refresh();
       }
     );
-    if (isEnabled) renderBody(group);
+    if (isEnabled())
+      renderBody(group);
     return;
   }
   const details = containerEl.createEl("details", { cls: "assistant-module-frame" });
@@ -4312,11 +4804,11 @@ function createToggledSubSection(refresh, containerEl, key, isEnabled, onToggle,
   titleEl.innerText = title;
   const toggleContainer = summary.createEl("span");
   toggleContainer.addEventListener("click", (e) => e.stopPropagation());
-  new import_obsidian17.ToggleComponent(toggleContainer).setValue(isEnabled).onChange((value) => {
-    onToggle(value);
+  new import_obsidian18.ToggleComponent(toggleContainer).setValue(isEnabled()).onChange((value) => {
+    handleChange(() => onToggle(value));
   });
   const content = details.createEl("div");
-  if (isEnabled) {
+  if (isEnabled()) {
     renderBody(content);
   } else {
     content.createEl("div", { text: t("Feature is disabled."), cls: "setting-item-description" });
@@ -4324,182 +4816,140 @@ function createToggledSubSection(refresh, containerEl, key, isEnabled, onToggle,
 }
 function renderAutoHideSettings(containerEl, manager) {
   const plugin = manager.plugin;
-  const settings = plugin.settings.mySideBar.autoHide;
-  rows(containerEl).field(
-    "Left sidebar hover",
-    "Enables the expansion and collapsing of the left sidebar on hover.",
-    { type: "toggle" },
-    () => settings.leftSidebar,
-    async (v) => {
-      settings.leftSidebar = v;
-      await plugin.saveSettings();
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Left sidebar hover",
+    desc: "Enables the expansion and collapsing of the left sidebar on hover.",
+    control: { type: "toggle" },
+    path: "mySideBar.autoHide.leftSidebar"
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Right sidebar hover",
+    desc: "Enables the expansion and collapsing of the right sidebar on hover. Only collapses the right panel unless you have a right ribbon.",
+    control: { type: "toggle" },
+    path: "mySideBar.autoHide.rightSidebar"
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Sync left and right",
+    desc: "If enabled, hovering over the right sidebar will also expand the left sidebar at the same time, and vice versa. (Left and Right sidebar must both be enabled above)",
+    control: { type: "toggle" },
+    path: "mySideBar.autoHide.syncLeftRight"
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Overlay mode",
+    desc: "When enabled, sidebars will slide over the main content without affecting the layout. When disabled, sidebars will expand by pushing content.",
+    control: { type: "toggle" },
+    path: "mySideBar.autoHide.overlayMode",
+    onChanged: (value) => {
+      document.body.toggleClass("sidebar-overlay-mode", value);
     }
-  );
-  rows(containerEl).field(
-    "Right sidebar hover",
-    "Enables the expansion and collapsing of the right sidebar on hover. Only collapses the right panel unless you have a right ribbon.",
-    { type: "toggle" },
-    () => settings.rightSidebar,
-    async (v) => {
-      settings.rightSidebar = v;
-      await plugin.saveSettings();
-    }
-  );
-  rows(containerEl).field(
-    "Sync left and right",
-    "If enabled, hovering over the right sidebar will also expand the left sidebar at the same time, and vice versa. (Left and Right sidebar must both be enabled above)",
-    { type: "toggle" },
-    () => settings.syncLeftRight,
-    async (v) => {
-      settings.syncLeftRight = v;
-      await plugin.saveSettings();
-    }
-  );
-  rows(containerEl).field(
-    "Overlay mode",
-    "When enabled, sidebars will slide over the main content without affecting the layout. When disabled, sidebars will expand by pushing content.",
-    { type: "toggle" },
-    () => settings.overlayMode,
-    async (v) => {
-      settings.overlayMode = v;
-      document.body.toggleClass("sidebar-overlay-mode", v);
-      await plugin.saveSettings();
-    }
-  );
-  if ("field" in containerEl) containerEl = containerEl.section("Behavior");
+  });
+  if ("field" in containerEl)
+    containerEl = containerEl.section("Behavior");
   else
     rows(containerEl).custom("Behavior", void 0, (row) => {
       row.setHeading();
     });
-  rows(containerEl).field(
-    "Left sidebar pixel trigger",
-    "Specify the number of pixels from the left edge of the editor that will trigger the left sidebar to open on hover (must be greater than 0)",
-    { type: "text" },
-    () => String(settings.leftSideBarPixelTrigger),
-    async (v) => {
-      const num = parseInt(v);
-      if (!isNaN(num) && num > 0) {
-        settings.leftSideBarPixelTrigger = num;
-        await plugin.saveSettings();
-      }
-    }
-  );
-  rows(containerEl).field(
-    "Right sidebar pixel trigger",
-    "Specify the number of pixels from the right edge of the editor that will trigger the right sidebar to open on hover (must be greater than 0)",
-    { type: "text" },
-    () => String(settings.rightSideBarPixelTrigger),
-    async (v) => {
-      const num = parseInt(v);
-      if (!isNaN(num) && num > 0) {
-        settings.rightSideBarPixelTrigger = num;
-        await plugin.saveSettings();
-      }
-    }
-  );
-  if ("field" in containerEl) containerEl = containerEl.section("Timing");
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Left sidebar pixel trigger",
+    desc: "Specify the number of pixels from the left edge of the editor that will trigger the left sidebar to open on hover (must be greater than 0)",
+    control: { type: "text" },
+    path: "mySideBar.autoHide.leftSideBarPixelTrigger",
+    fromStorage: String,
+    toStorage: (value) => parseInt(value),
+    validate: (value) => parseInt(value) > 0
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Right sidebar pixel trigger",
+    desc: "Specify the number of pixels from the right edge of the editor that will trigger the right sidebar to open on hover (must be greater than 0)",
+    control: { type: "text" },
+    path: "mySideBar.autoHide.rightSideBarPixelTrigger",
+    fromStorage: String,
+    toStorage: (value) => parseInt(value),
+    validate: (value) => parseInt(value) > 0
+  });
+  if ("field" in containerEl)
+    containerEl = containerEl.section("Timing");
   else
     rows(containerEl).custom("Timing", void 0, (row) => {
       row.setHeading();
     });
-  rows(containerEl).field(
-    "Sidebar collapse delay",
-    "The delay in milliseconds before the sidebar collapses after the mouse has left. Enter '0' to disable delay.",
-    { type: "text" },
-    () => String(settings.sidebarDelay),
-    async (v) => {
-      const num = parseInt(v);
-      if (!isNaN(num) && num >= 0) {
-        settings.sidebarDelay = num;
-        await plugin.saveSettings();
-      }
-    }
-  );
-  rows(containerEl).field(
-    "Sidebar expand delay",
-    "The delay in milliseconds before the sidebar expands after hovering. Default is 200ms.",
-    { type: "text" },
-    () => String(settings.sidebarExpandDelay),
-    async (v) => {
-      const num = parseInt(v);
-      if (!isNaN(num) && num >= 0) {
-        settings.sidebarExpandDelay = num;
-        await plugin.saveSettings();
-      }
-    }
-  );
-  rows(containerEl).field(
-    "Expand/collapse animation speed",
-    "The speed of the sidebar expand/collapse animation in milliseconds.",
-    { type: "text" },
-    () => String(settings.expandCollapseSpeed),
-    async (v) => {
-      const num = parseInt(v);
-      if (!isNaN(num) && num > 0) {
-        settings.expandCollapseSpeed = num;
-        manager.autoHideFeature.updateCSSVariables();
-        await plugin.saveSettings();
-      }
-    }
-  );
-  if ("field" in containerEl) containerEl = containerEl.section("Appearance");
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Sidebar collapse delay",
+    desc: "The delay in milliseconds before the sidebar collapses after the mouse has left. Enter '0' to disable delay.",
+    control: { type: "text" },
+    path: "mySideBar.autoHide.sidebarDelay",
+    fromStorage: String,
+    toStorage: (value) => parseInt(value),
+    validate: (value) => parseInt(value) >= 0
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Sidebar expand delay",
+    desc: "The delay in milliseconds before the sidebar expands after hovering. Default is 200ms.",
+    control: { type: "text" },
+    path: "mySideBar.autoHide.sidebarExpandDelay",
+    fromStorage: String,
+    toStorage: (value) => parseInt(value),
+    validate: (value) => parseInt(value) >= 0
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Expand/collapse animation speed",
+    desc: "The speed of the sidebar expand/collapse animation in milliseconds.",
+    control: { type: "text" },
+    path: "mySideBar.autoHide.expandCollapseSpeed",
+    fromStorage: String,
+    toStorage: (value) => parseInt(value),
+    validate: (value) => parseInt(value) > 0,
+    onChanged: () => manager.autoHideFeature.updateCSSVariables()
+  });
+  if ("field" in containerEl)
+    containerEl = containerEl.section("Appearance");
   else
     rows(containerEl).custom("Appearance", void 0, (row) => {
       row.setHeading();
     });
-  rows(containerEl).field(
-    "Left sidebar maximum width",
-    "Specify the maximum width in pixels for the left sidebar when expanded",
-    { type: "text" },
-    () => String(settings.leftSidebarMaxWidth),
-    async (v) => {
-      const num = parseInt(v);
-      if (!isNaN(num) && num > 0) {
-        settings.leftSidebarMaxWidth = num;
-        manager.autoHideFeature.updateCSSVariables();
-        await plugin.saveSettings();
-      }
-    }
-  );
-  rows(containerEl).field(
-    "Right sidebar maximum width",
-    "Specify the maximum width in pixels for the right sidebar when expanded",
-    { type: "text" },
-    () => String(settings.rightSidebarMaxWidth),
-    async (v) => {
-      const num = parseInt(v);
-      if (!isNaN(num) && num > 0) {
-        settings.rightSidebarMaxWidth = num;
-        manager.autoHideFeature.updateCSSVariables();
-        await plugin.saveSettings();
-      }
-    }
-  );
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Left sidebar maximum width",
+    desc: "Specify the maximum width in pixels for the left sidebar when expanded",
+    control: { type: "text" },
+    path: "mySideBar.autoHide.leftSidebarMaxWidth",
+    fromStorage: String,
+    toStorage: (value) => parseInt(value),
+    validate: (value) => parseInt(value) > 0,
+    onChanged: () => manager.autoHideFeature.updateCSSVariables()
+  });
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Right sidebar maximum width",
+    desc: "Specify the maximum width in pixels for the right sidebar when expanded",
+    control: { type: "text" },
+    path: "mySideBar.autoHide.rightSidebarMaxWidth",
+    fromStorage: String,
+    toStorage: (value) => parseInt(value),
+    validate: (value) => parseInt(value) > 0,
+    onChanged: () => manager.autoHideFeature.updateCSSVariables()
+  });
 }
 function renderRibbonSettings(containerEl, manager) {
-  if (!("field" in containerEl)) containerEl.empty();
+  if (!("field" in containerEl))
+    containerEl.empty();
   const plugin = manager.plugin;
   const settings = plugin.settings.mySideBar.ribbon;
-  rows(containerEl).field(
-    "Startup Display Delay",
-    "Delay in milliseconds before showing ribbon icons on startup. If 'My Plugins' is enabled, this acts as a buffer time added to the max plugin load delay.",
-    { type: "text", placeholder: "1000" },
-    () => String(settings.ribbonDisplayDelay),
-    async (value) => {
-      const num = parseInt(value);
-      if (!isNaN(num) && num >= 0) {
-        settings.ribbonDisplayDelay = num;
-        await plugin.saveSettings();
-      }
-    }
-  );
+  fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+    name: "Startup Display Delay",
+    desc: "Delay in milliseconds before showing ribbon icons on startup. If 'My Plugins' is enabled, this acts as a buffer time added to the max plugin load delay.",
+    control: { type: "text", placeholder: "1000" },
+    path: "mySideBar.ribbon.ribbonDisplayDelay",
+    fromStorage: String,
+    toStorage: (value) => parseInt(value),
+    validate: (value) => parseInt(value) >= 0
+  });
   if ("field" in containerEl)
     containerEl.custom(
       "Drag to reorder",
       "Drag to reorder ribbon icons. Click eye icon to toggle visibility.",
       (row) => renderIcons(row.settingEl.createDiv({ cls: "workspace-native-list" }))
     );
-  else void manager.ribbonFeature.processRibbon().then(() => renderIcons(containerEl));
+  else
+    void manager.ribbonFeature.processRibbon().then(() => renderIcons(containerEl));
   function renderIcons(containerEl2) {
     const elements = Object.values(settings.elements).sort((a, b) => a.order - b.order);
     const info = containerEl2.createEl("div", { cls: "setting-item-description" });
@@ -4520,7 +4970,8 @@ function renderRibbonRow(container, el, manager, allElements) {
   const rowEntry = container.createEl("div");
   rowEntry.addClass("statusbar-organizer-row");
   rowEntry.style.gridTemplateColumns = "2em 1fr 2em";
-  if (!el.visible) rowEntry.addClass("statusbar-organizer-row-hidden");
+  if (!el.visible)
+    rowEntry.addClass("statusbar-organizer-row-hidden");
   rowEntry.setAttribute("data-ribbon-id", el.id);
   const handle = rowEntry.createEl("span");
   handle.addClass("statusbar-organizer-row-handle");
@@ -4545,15 +4996,15 @@ function renderRibbonRow(container, el, manager, allElements) {
   nameContainer.createEl("span", { text: el.name || el.id });
   const visBtn = rowEntry.createEl("span", { cls: "statusbar-organizer-row-visibility" });
   visBtn.style.cursor = "pointer";
-  (0, import_obsidian17.setIcon)(visBtn, el.visible ? "eye" : "eye-off");
+  (0, import_obsidian18.setIcon)(visBtn, el.visible ? "eye" : "eye-off");
   visBtn.addEventListener("click", async () => {
     await manager.ribbonFeature.toggleVisibility(el.id);
     if (manager.plugin.settings.mySideBar.ribbon.elements[el.id].visible) {
       rowEntry.removeClass("statusbar-organizer-row-hidden");
-      (0, import_obsidian17.setIcon)(visBtn, "eye");
+      (0, import_obsidian18.setIcon)(visBtn, "eye");
     } else {
       rowEntry.addClass("statusbar-organizer-row-hidden");
-      (0, import_obsidian17.setIcon)(visBtn, "eye-off");
+      (0, import_obsidian18.setIcon)(visBtn, "eye-off");
     }
   });
 }
@@ -4569,10 +5020,13 @@ function handleRibbonDrag(e, row, el, manager, container, allElements) {
     const delta = Math.round((currentY - startY) / rowHeight);
     newIndex = Math.max(0, Math.min(siblings.length - 1, startIndex + delta));
     siblings.forEach((sibling, index) => {
-      if (sibling === row) return;
+      if (sibling === row)
+        return;
       if (index === newIndex) {
-        if (startIndex < newIndex) sibling.after(row);
-        else sibling.before(row);
+        if (startIndex < newIndex)
+          sibling.after(row);
+        else
+          sibling.before(row);
       }
     });
   };
@@ -4593,7 +5047,8 @@ function handleRibbonDrag(e, row, el, manager, container, allElements) {
   document.addEventListener("mouseup", onMouseUp);
 }
 function renderSidebarTabsSettings(containerEl, manager, refresh) {
-  if (!("field" in containerEl)) containerEl.empty();
+  if (!("field" in containerEl))
+    containerEl.empty();
   const settings = manager.plugin.settings.mySideBar.tabs;
   rows(containerEl).custom("Scan Current Layout", "Scan and apply", (row) => {
     row.addButton(
@@ -4621,7 +5076,8 @@ function renderSidebarTabsSettings(containerEl, manager, refresh) {
       (row) => renderTabLists(row.settingEl.createDiv({ cls: "workspace-native-list" }), manager),
       [t("Left Sidebar"), t("Right Sidebar"), t("Hidden")]
     );
-  } else renderTabLists(containerEl, manager);
+  } else
+    renderTabLists(containerEl, manager);
 }
 function renderTabLists(containerEl, manager) {
   const settings = manager.plugin.settings.mySideBar.tabs;
@@ -4645,7 +5101,8 @@ function redrawTabList(container, manager) {
   }
 }
 function renderTabGroup(container, title, groupElements, manager) {
-  if (groupElements.length === 0 && title !== t("Hidden")) return;
+  if (groupElements.length === 0 && title !== t("Hidden"))
+    return;
   const heading = container.createEl("div", {
     cls: "setting-item setting-item-heading",
     text: title
@@ -4704,7 +5161,7 @@ function renderTabRow(container, el, manager) {
   info.createEl("div", { cls: "setting-item-name", text: displayName });
   const control = row.createEl("div", { cls: "setting-item-control" });
   if (binding) {
-    new import_obsidian17.ButtonComponent(control).setButtonText(t("Unbind")).setWarning().onClick(async () => {
+    new import_obsidian18.ButtonComponent(control).setButtonText(t("Unbind")).setWarning().onClick(observe(async () => {
       const index = bindings.indexOf(binding);
       if (index > -1) {
         const master = settings.elements[binding.masterId];
@@ -4724,9 +5181,9 @@ function renderTabRow(container, el, manager) {
         await manager.tabsFeature.applyLayout();
         redrawTabList(container, manager);
       }
-    });
+    }));
   } else {
-    new import_obsidian17.DropdownComponent(control).addOption("left", t("Left Sidebar")).addOption("right", t("Right Sidebar")).addOption("hidden", t("Hidden")).setValue(el.visible ? el.side : "hidden").onChange(async (value) => {
+    new import_obsidian18.DropdownComponent(control).addOption("left", t("Left Sidebar")).addOption("right", t("Right Sidebar")).addOption("hidden", t("Hidden")).setValue(el.visible ? el.side : "hidden").onChange(async (value) => {
       if (value === "hidden") {
         await manager.tabsFeature.updateTab(el.id, { visible: false });
       } else {
@@ -4748,10 +5205,13 @@ function handleTabDrag(e, row, el, manager, container) {
     const delta = Math.round((currentY - startY) / rowHeight);
     newIndex = Math.max(0, Math.min(siblings.length - 1, startIndex + delta));
     siblings.forEach((sibling, index) => {
-      if (sibling === row) return;
+      if (sibling === row)
+        return;
       if (index === newIndex) {
-        if (startIndex < newIndex) sibling.after(row);
-        else sibling.before(row);
+        if (startIndex < newIndex)
+          sibling.after(row);
+        else
+          sibling.before(row);
       }
     });
   };
@@ -4790,8 +5250,13 @@ function handleTabDrag(e, row, el, manager, container) {
 }
 
 // src/main.ts
-var AssistantPlugin = class extends import_obsidian18.Plugin {
+var AssistantPlugin = class extends import_obsidian19.Plugin {
+  constructor() {
+    super(...arguments);
+    this.settingsWriter = settingsWriter(this, () => this.settings, (data) => this.saveData(data));
+  }
   async onload() {
+    watchExit(this, this.settingsWriter);
     console.log(t("Loading Workspace Assistant..."));
     console.log(t("Loading Settings..."));
     await this.loadSettings();
@@ -4800,16 +5265,22 @@ var AssistantPlugin = class extends import_obsidian18.Plugin {
     this.statusBarManager = new StatusBarManager(this.app, this);
     this.snippetsManager = new SnippetsManager(this.app, this);
     this.sidebarManager = new SidebarManager(this.app, this);
-    if (this.settings.myFolders.enabled) await this.foldersManager.onload();
-    if (this.settings.myPlugins.enabled) await this.pluginsManager.onload();
-    if (this.settings.myStatusBar.enabled) await this.statusBarManager.onload();
-    if (this.settings.mySnippets.enabled) await this.snippetsManager.onload();
-    if (this.settings.mySideBar.enabled) await this.sidebarManager.onload();
+    if (this.settings.myFolders.enabled)
+      await this.foldersManager.onload();
+    if (this.settings.myPlugins.enabled)
+      await this.pluginsManager.onload();
+    if (this.settings.myStatusBar.enabled)
+      await this.statusBarManager.onload();
+    if (this.settings.mySnippets.enabled)
+      await this.snippetsManager.onload();
+    if (this.settings.mySideBar.enabled)
+      await this.sidebarManager.onload();
     this.addCommand({
       id: "toggle-attachment-folders",
       name: t("Toggle visibility of hidden folders"),
       callback: () => {
-        if (this.settings.myFolders.enabled) this.foldersManager.toggleFunctionality();
+        if (this.settings.myFolders.enabled)
+          this.foldersManager.toggleFunctionality();
       }
     });
     this.addCommand({
@@ -4817,7 +5288,8 @@ var AssistantPlugin = class extends import_obsidian18.Plugin {
       name: t(`Open snippets in status bar`),
       icon: `pantone-line`,
       callback: async () => {
-        if (this.settings.mySnippets.enabled) this.snippetsManager.openMenu();
+        if (this.settings.mySnippets.enabled)
+          this.snippetsManager.openMenu();
       }
     });
     this.addCommand({
@@ -4825,13 +5297,15 @@ var AssistantPlugin = class extends import_obsidian18.Plugin {
       name: t(`Create new CSS snippet`),
       icon: `ms-css-file`,
       callback: async () => {
-        if (this.settings.mySnippets.enabled) this.snippetsManager.openCreateModal();
+        if (this.settings.mySnippets.enabled)
+          this.snippetsManager.openCreateModal();
       }
     });
     this.addSettingTab(new AssistantSettingsTab(this.app, this));
   }
   onunload() {
     var _a, _b, _c, _d, _e;
+    void this.settingsWriter.stop().catch(reportApplyError);
     console.log(t("Unloading Workspace Assistant..."));
     (_a = this.foldersManager) == null ? void 0 : _a.onunload();
     (_b = this.pluginsManager) == null ? void 0 : _b.onunload();
@@ -4844,8 +5318,8 @@ var AssistantPlugin = class extends import_obsidian18.Plugin {
     this.settings = normalizeSettings(loadedData);
     await this.saveSettings();
   }
-  async saveSettings() {
-    await this.saveData(this.settings);
+  saveSettings() {
+    return this.settingsWriter.request();
   }
 };
 var AssistantSettingsTab = class extends SearchableTab {
@@ -4871,12 +5345,14 @@ var AssistantSettingsTab = class extends SearchableTab {
     this.addPluginSection(
       containerEl,
       "My Folders",
-      this.plugin.settings.myFolders.enabled,
+      () => this.plugin.settings.myFolders.enabled,
       async (value) => {
         this.plugin.settings.myFolders.enabled = value;
         await this.plugin.saveSettings();
+        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myFolders.enabled !== value)
+          return;
         if (value) {
-          this.plugin.foldersManager.onload();
+          await this.plugin.foldersManager.onload();
         } else {
           this.plugin.foldersManager.onunload();
         }
@@ -4888,12 +5364,14 @@ var AssistantSettingsTab = class extends SearchableTab {
     this.addPluginSection(
       containerEl,
       "My Plugins",
-      this.plugin.settings.myPlugins.enabled,
+      () => this.plugin.settings.myPlugins.enabled,
       async (value) => {
         this.plugin.settings.myPlugins.enabled = value;
         await this.plugin.saveSettings();
+        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myPlugins.enabled !== value)
+          return;
         if (value) {
-          this.plugin.pluginsManager.onload();
+          await this.plugin.pluginsManager.onload();
         } else {
           this.plugin.pluginsManager.onunload();
         }
@@ -4905,12 +5383,14 @@ var AssistantSettingsTab = class extends SearchableTab {
     this.addPluginSection(
       containerEl,
       "My Status Bar",
-      this.plugin.settings.myStatusBar.enabled,
+      () => this.plugin.settings.myStatusBar.enabled,
       async (value) => {
         this.plugin.settings.myStatusBar.enabled = value;
         await this.plugin.saveSettings();
+        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myStatusBar.enabled !== value)
+          return;
         if (value) {
-          this.plugin.statusBarManager.onload();
+          await this.plugin.statusBarManager.onload();
         } else {
           this.plugin.statusBarManager.onunload();
         }
@@ -4926,18 +5406,21 @@ var AssistantSettingsTab = class extends SearchableTab {
             ),
             ["status bar", t("My Status Bar")]
           );
-        else renderStatusBarSettings(el, this.plugin.statusBarManager);
+        else
+          renderStatusBarSettings(el, this.plugin.statusBarManager);
       }
     );
     this.addPluginSection(
       containerEl,
       "My Snippets",
-      this.plugin.settings.mySnippets.enabled,
+      () => this.plugin.settings.mySnippets.enabled,
       async (value) => {
         this.plugin.settings.mySnippets.enabled = value;
         await this.plugin.saveSettings();
+        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.mySnippets.enabled !== value)
+          return;
         if (value) {
-          this.plugin.snippetsManager.onload();
+          await this.plugin.snippetsManager.onload();
         } else {
           this.plugin.snippetsManager.onunload();
         }
@@ -4949,12 +5432,14 @@ var AssistantSettingsTab = class extends SearchableTab {
     this.addPluginSection(
       containerEl,
       "My SideBar",
-      this.plugin.settings.mySideBar.enabled,
+      () => this.plugin.settings.mySideBar.enabled,
       async (value) => {
         this.plugin.settings.mySideBar.enabled = value;
         await this.plugin.saveSettings();
+        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.mySideBar.enabled !== value)
+          return;
         if (value) {
-          this.plugin.sidebarManager.onload();
+          await this.plugin.sidebarManager.onload();
         } else {
           this.plugin.sidebarManager.onunload();
         }
@@ -4978,14 +5463,15 @@ var AssistantSettingsTab = class extends SearchableTab {
         key,
         void 0,
         { type: "toggle" },
-        () => isEnabled,
+        isEnabled,
         async (enabled) => {
           await onToggle(enabled);
           this.refreshSettings();
         },
         aliases[key]
       );
-      if (isEnabled) renderBody(section);
+      if (isEnabled())
+        renderBody(section);
       return;
     }
     const details = createSettingsList(containerEl).createEl("details", { cls: "assistant-module-frame" });
@@ -4995,17 +5481,17 @@ var AssistantSettingsTab = class extends SearchableTab {
     titleContainer.createEl("strong", { text: title });
     const toggleContainer = summary.createEl("div");
     toggleContainer.onclick = (e) => e.stopPropagation();
-    const toggleSetting = new import_obsidian18.Setting(toggleContainer).addToggle(
-      (toggle) => toggle.setValue(isEnabled).onChange(async (value) => {
+    const toggleSetting = new import_obsidian19.Setting(toggleContainer).addToggle(
+      (toggle) => toggle.setValue(isEnabled()).onChange(observe(async (value) => {
         await onToggle(value);
         this.display();
-      })
+      }))
     );
     toggleSetting.settingEl.style.border = "none";
     toggleSetting.settingEl.style.padding = "0";
     toggleSetting.infoEl.remove();
     const content = details.createEl("div");
-    if (isEnabled) {
+    if (isEnabled()) {
       renderBody(content);
     } else {
       content.createEl("i", { text: t("Feature is disabled.") });

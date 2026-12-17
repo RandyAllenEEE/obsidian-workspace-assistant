@@ -1,3 +1,5 @@
+import { observe, handleChange } from "../utils/settings/lifecycle";
+import { fieldsFor, settingsOf } from "../utils/settings/fields";
 import { rows, type Target } from "../setting-rows";
 import {
     Setting,
@@ -23,12 +25,13 @@ export function renderSidebarSettings(containerEl: Target, manager: SidebarManag
         refresh,
         containerEl,
         "Auto Hide",
-        manager.plugin.settings.mySideBar?.autoHide?.enabled ?? true,
+        () => manager.plugin.settings.mySideBar?.autoHide?.enabled ?? true,
         async (enabled) => {
             if (!manager.plugin.settings.mySideBar.autoHide)
                 manager.plugin.settings.mySideBar.autoHide = { ...DEFAULT_MY_SIDEBAR_SETTINGS.autoHide };
             manager.plugin.settings.mySideBar.autoHide.enabled = enabled;
             await manager.plugin.saveSettings();
+            if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.autoHide.enabled !== enabled) return;
             if (enabled) manager.autoHideFeature.onload();
             else manager.autoHideFeature.onunload();
         },
@@ -42,12 +45,13 @@ export function renderSidebarSettings(containerEl: Target, manager: SidebarManag
         refresh,
         containerEl,
         "Ribbon Buttons",
-        manager.plugin.settings.mySideBar?.ribbon?.enabled ?? true,
+        () => manager.plugin.settings.mySideBar?.ribbon?.enabled ?? true,
         async (enabled) => {
             if (!manager.plugin.settings.mySideBar.ribbon)
                 manager.plugin.settings.mySideBar.ribbon = { ...DEFAULT_MY_SIDEBAR_SETTINGS.ribbon };
             manager.plugin.settings.mySideBar.ribbon.enabled = enabled;
             await manager.plugin.saveSettings();
+            if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.ribbon.enabled !== enabled) return;
             if (enabled) await manager.ribbonFeature.onload();
             else manager.ribbonFeature.onunload();
         },
@@ -61,15 +65,16 @@ export function renderSidebarSettings(containerEl: Target, manager: SidebarManag
         refresh,
         containerEl,
         "Sidebar Tabs",
-        manager.plugin.settings.mySideBar?.tabs?.enabled ?? true,
+        () => manager.plugin.settings.mySideBar?.tabs?.enabled ?? true,
         async (enabled) => {
             if (!manager.plugin.settings.mySideBar.tabs)
                 manager.plugin.settings.mySideBar.tabs = { ...DEFAULT_MY_SIDEBAR_SETTINGS.tabs };
             manager.plugin.settings.mySideBar.tabs.enabled = enabled;
             await manager.plugin.saveSettings();
+            if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.tabs.enabled !== enabled) return;
             if (enabled) {
                 await manager.tabsFeature.onload();
-                manager.contextualFeature.onload();
+                if (!manager.plugin.settingsWriter.isClosed() && manager.plugin.settings.mySideBar.tabs.enabled) manager.contextualFeature.onload();
             } else {
                 manager.contextualFeature.onunload();
                 manager.tabsFeature.onunload();
@@ -85,7 +90,7 @@ function createToggledSubSection(
     refresh: () => void,
     containerEl: Target,
     key: string,
-    isEnabled: boolean,
+    isEnabled: () => boolean,
     onToggle: (enabled: boolean) => void,
     renderBody: (el: Target) => void
 ) {
@@ -96,13 +101,13 @@ function createToggledSubSection(
             key,
             undefined,
             { type: "toggle" },
-            () => isEnabled,
+            isEnabled,
             async (value) => {
                 await onToggle(value);
                 refresh();
             }
         );
-        if (isEnabled) renderBody(group);
+        if (isEnabled()) renderBody(group);
         return;
     }
     const details = containerEl.createEl("details", { cls: "assistant-module-frame" });
@@ -117,13 +122,13 @@ function createToggledSubSection(
     const toggleContainer = summary.createEl("span");
     toggleContainer.addEventListener("click", (e) => e.stopPropagation());
 
-    new ToggleComponent(toggleContainer).setValue(isEnabled).onChange((value) => {
-        onToggle(value);
+    new ToggleComponent(toggleContainer).setValue(isEnabled()).onChange((value) => {
+        handleChange(() => onToggle(value));
     });
 
     const content = details.createEl("div");
 
-    if (isEnabled) {
+    if (isEnabled()) {
         renderBody(content);
     } else {
         content.createEl("div", { text: t("Feature is disabled."), cls: "setting-item-description" });
@@ -132,53 +137,37 @@ function createToggledSubSection(
 
 function renderAutoHideSettings(containerEl: Target, manager: SidebarManager) {
     const plugin = manager.plugin;
-    const settings = plugin.settings.mySideBar.autoHide;
+
 
     // BASIC SETTINGS
-    rows(containerEl).field(
-        "Left sidebar hover",
-        "Enables the expansion and collapsing of the left sidebar on hover.",
-        { type: "toggle" },
-        () => settings.leftSidebar,
-        async (v) => {
-            settings.leftSidebar = v;
-            await plugin.saveSettings();
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Left sidebar hover",
+        desc: "Enables the expansion and collapsing of the left sidebar on hover.",
+        control: { type: "toggle" },
+        path: "mySideBar.autoHide.leftSidebar"
+    });
 
-    rows(containerEl).field(
-        "Right sidebar hover",
-        "Enables the expansion and collapsing of the right sidebar on hover. Only collapses the right panel unless you have a right ribbon.",
-        { type: "toggle" },
-        () => settings.rightSidebar,
-        async (v) => {
-            settings.rightSidebar = v;
-            await plugin.saveSettings();
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Right sidebar hover",
+        desc: "Enables the expansion and collapsing of the right sidebar on hover. Only collapses the right panel unless you have a right ribbon.",
+        control: { type: "toggle" },
+        path: "mySideBar.autoHide.rightSidebar"
+    });
 
-    rows(containerEl).field(
-        "Sync left and right",
-        "If enabled, hovering over the right sidebar will also expand the left sidebar at the same time, and vice versa. (Left and Right sidebar must both be enabled above)",
-        { type: "toggle" },
-        () => settings.syncLeftRight,
-        async (v) => {
-            settings.syncLeftRight = v;
-            await plugin.saveSettings();
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Sync left and right",
+        desc: "If enabled, hovering over the right sidebar will also expand the left sidebar at the same time, and vice versa. (Left and Right sidebar must both be enabled above)",
+        control: { type: "toggle" },
+        path: "mySideBar.autoHide.syncLeftRight"
+    });
 
-    rows(containerEl).field(
-        "Overlay mode",
-        "When enabled, sidebars will slide over the main content without affecting the layout. When disabled, sidebars will expand by pushing content.",
-        { type: "toggle" },
-        () => settings.overlayMode,
-        async (v) => {
-            settings.overlayMode = v;
-            document.body.toggleClass("sidebar-overlay-mode", v);
-            await plugin.saveSettings();
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Overlay mode",
+        desc: "When enabled, sidebars will slide over the main content without affecting the layout. When disabled, sidebars will expand by pushing content.",
+        control: { type: "toggle" },
+        path: "mySideBar.autoHide.overlayMode",
+        onChanged: value => { document.body.toggleClass("sidebar-overlay-mode", value); }
+    });
 
     if ("field" in containerEl) containerEl = containerEl.section("Behavior");
     else
@@ -186,33 +175,25 @@ function renderAutoHideSettings(containerEl: Target, manager: SidebarManager) {
             row.setHeading();
         });
 
-    rows(containerEl).field(
-        "Left sidebar pixel trigger",
-        "Specify the number of pixels from the left edge of the editor that will trigger the left sidebar to open on hover (must be greater than 0)",
-        { type: "text" },
-        () => String(settings.leftSideBarPixelTrigger),
-        async (v) => {
-            const num = parseInt(v);
-            if (!isNaN(num) && num > 0) {
-                settings.leftSideBarPixelTrigger = num;
-                await plugin.saveSettings();
-            }
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Left sidebar pixel trigger",
+        desc: "Specify the number of pixels from the left edge of the editor that will trigger the left sidebar to open on hover (must be greater than 0)",
+        control: { type: "text" },
+        path: "mySideBar.autoHide.leftSideBarPixelTrigger",
+        fromStorage: String,
+        toStorage: value => parseInt(value),
+        validate: value => parseInt(value) > 0
+    });
 
-    rows(containerEl).field(
-        "Right sidebar pixel trigger",
-        "Specify the number of pixels from the right edge of the editor that will trigger the right sidebar to open on hover (must be greater than 0)",
-        { type: "text" },
-        () => String(settings.rightSideBarPixelTrigger),
-        async (v) => {
-            const num = parseInt(v);
-            if (!isNaN(num) && num > 0) {
-                settings.rightSideBarPixelTrigger = num;
-                await plugin.saveSettings();
-            }
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Right sidebar pixel trigger",
+        desc: "Specify the number of pixels from the right edge of the editor that will trigger the right sidebar to open on hover (must be greater than 0)",
+        control: { type: "text" },
+        path: "mySideBar.autoHide.rightSideBarPixelTrigger",
+        fromStorage: String,
+        toStorage: value => parseInt(value),
+        validate: value => parseInt(value) > 0
+    });
 
     if ("field" in containerEl) containerEl = containerEl.section("Timing");
     else
@@ -220,48 +201,36 @@ function renderAutoHideSettings(containerEl: Target, manager: SidebarManager) {
             row.setHeading();
         });
 
-    rows(containerEl).field(
-        "Sidebar collapse delay",
-        "The delay in milliseconds before the sidebar collapses after the mouse has left. Enter '0' to disable delay.",
-        { type: "text" },
-        () => String(settings.sidebarDelay),
-        async (v) => {
-            const num = parseInt(v);
-            if (!isNaN(num) && num >= 0) {
-                settings.sidebarDelay = num;
-                await plugin.saveSettings();
-            }
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Sidebar collapse delay",
+        desc: "The delay in milliseconds before the sidebar collapses after the mouse has left. Enter '0' to disable delay.",
+        control: { type: "text" },
+        path: "mySideBar.autoHide.sidebarDelay",
+        fromStorage: String,
+        toStorage: value => parseInt(value),
+        validate: value => parseInt(value) >= 0
+    });
 
-    rows(containerEl).field(
-        "Sidebar expand delay",
-        "The delay in milliseconds before the sidebar expands after hovering. Default is 200ms.",
-        { type: "text" },
-        () => String(settings.sidebarExpandDelay),
-        async (v) => {
-            const num = parseInt(v);
-            if (!isNaN(num) && num >= 0) {
-                settings.sidebarExpandDelay = num;
-                await plugin.saveSettings();
-            }
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Sidebar expand delay",
+        desc: "The delay in milliseconds before the sidebar expands after hovering. Default is 200ms.",
+        control: { type: "text" },
+        path: "mySideBar.autoHide.sidebarExpandDelay",
+        fromStorage: String,
+        toStorage: value => parseInt(value),
+        validate: value => parseInt(value) >= 0
+    });
 
-    rows(containerEl).field(
-        "Expand/collapse animation speed",
-        "The speed of the sidebar expand/collapse animation in milliseconds.",
-        { type: "text" },
-        () => String(settings.expandCollapseSpeed),
-        async (v) => {
-            const num = parseInt(v);
-            if (!isNaN(num) && num > 0) {
-                settings.expandCollapseSpeed = num;
-                manager.autoHideFeature.updateCSSVariables();
-                await plugin.saveSettings();
-            }
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Expand/collapse animation speed",
+        desc: "The speed of the sidebar expand/collapse animation in milliseconds.",
+        control: { type: "text" },
+        path: "mySideBar.autoHide.expandCollapseSpeed",
+        fromStorage: String,
+        toStorage: value => parseInt(value),
+        validate: value => parseInt(value) > 0,
+        onChanged: () => manager.autoHideFeature.updateCSSVariables()
+    });
 
     if ("field" in containerEl) containerEl = containerEl.section("Appearance");
     else
@@ -269,35 +238,27 @@ function renderAutoHideSettings(containerEl: Target, manager: SidebarManager) {
             row.setHeading();
         });
 
-    rows(containerEl).field(
-        "Left sidebar maximum width",
-        "Specify the maximum width in pixels for the left sidebar when expanded",
-        { type: "text" },
-        () => String(settings.leftSidebarMaxWidth),
-        async (v) => {
-            const num = parseInt(v);
-            if (!isNaN(num) && num > 0) {
-                settings.leftSidebarMaxWidth = num;
-                manager.autoHideFeature.updateCSSVariables();
-                await plugin.saveSettings();
-            }
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Left sidebar maximum width",
+        desc: "Specify the maximum width in pixels for the left sidebar when expanded",
+        control: { type: "text" },
+        path: "mySideBar.autoHide.leftSidebarMaxWidth",
+        fromStorage: String,
+        toStorage: value => parseInt(value),
+        validate: value => parseInt(value) > 0,
+        onChanged: () => manager.autoHideFeature.updateCSSVariables()
+    });
 
-    rows(containerEl).field(
-        "Right sidebar maximum width",
-        "Specify the maximum width in pixels for the right sidebar when expanded",
-        { type: "text" },
-        () => String(settings.rightSidebarMaxWidth),
-        async (v) => {
-            const num = parseInt(v);
-            if (!isNaN(num) && num > 0) {
-                settings.rightSidebarMaxWidth = num;
-                manager.autoHideFeature.updateCSSVariables();
-                await plugin.saveSettings();
-            }
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Right sidebar maximum width",
+        desc: "Specify the maximum width in pixels for the right sidebar when expanded",
+        control: { type: "text" },
+        path: "mySideBar.autoHide.rightSidebarMaxWidth",
+        fromStorage: String,
+        toStorage: value => parseInt(value),
+        validate: value => parseInt(value) > 0,
+        onChanged: () => manager.autoHideFeature.updateCSSVariables()
+    });
 }
 
 function renderRibbonSettings(containerEl: Target, manager: SidebarManager) {
@@ -305,19 +266,15 @@ function renderRibbonSettings(containerEl: Target, manager: SidebarManager) {
     const plugin = manager.plugin;
     const settings = plugin.settings.mySideBar.ribbon;
 
-    rows(containerEl).field(
-        "Startup Display Delay",
-        "Delay in milliseconds before showing ribbon icons on startup. If 'My Plugins' is enabled, this acts as a buffer time added to the max plugin load delay.",
-        { type: "text", placeholder: "1000" },
-        () => String(settings.ribbonDisplayDelay),
-        async (value) => {
-            const num = parseInt(value);
-            if (!isNaN(num) && num >= 0) {
-                settings.ribbonDisplayDelay = num;
-                await plugin.saveSettings();
-            }
-        }
-    );
+    fieldsFor(rows(containerEl), settingsOf(plugin)).field({
+        name: "Startup Display Delay",
+        desc: "Delay in milliseconds before showing ribbon icons on startup. If 'My Plugins' is enabled, this acts as a buffer time added to the max plugin load delay.",
+        control: { type: "text", placeholder: "1000" },
+        path: "mySideBar.ribbon.ribbonDisplayDelay",
+        fromStorage: String,
+        toStorage: value => parseInt(value),
+        validate: value => parseInt(value) >= 0
+    });
 
     if ("field" in containerEl)
         containerEl.custom(
@@ -599,7 +556,7 @@ function renderTabRow(container: HTMLElement, el: SidebarTabElement, manager: Si
         new ButtonComponent(control)
             .setButtonText(t("Unbind"))
             .setWarning()
-            .onClick(async () => {
+            .onClick(observe(async () => {
                 // Restore Logic
                 const index = bindings.indexOf(binding);
                 if (index > -1) {
@@ -629,7 +586,7 @@ function renderTabRow(container: HTMLElement, el: SidebarTabElement, manager: Si
                     // Re-render
                     redrawTabList(container, manager);
                 }
-            });
+            }));
     } else {
         // Dropdown
         new DropdownComponent(control)
