@@ -108,7 +108,7 @@ export class StatusBarManager {
      * Merge information about status bar elements based on
      * the saved settings and the state of the actual status bar.
      */
-    async consolidateSettingsAndElements(): Promise<{
+    async consolidateSettingsAndElements(persistDiscovery = true): Promise<{
         rows: StatusBarElement[],
         barStatus: BarStatus,
         existsStatus: ExistsStatus
@@ -171,8 +171,10 @@ export class StatusBarManager {
             // @ts-ignore
             .map((x: [StatusBarElement, any]) => x[0]);
 
-        if (foundNewElement) await this.saveStatus(barStatus);
-        this.spooler?.spoolFix(0);
+        if (persistDiscovery) {
+            if (foundNewElement) await this.saveStatus(barStatus);
+            this.spooler?.spoolFix(0);
+        }
 
         return {
             rows: rows,

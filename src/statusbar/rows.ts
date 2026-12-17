@@ -23,7 +23,7 @@ export async function initializeRows(plugin: StatusBarManager, settingsContainer
     dragging = false;
 
     // Get a definite list of menu row entries
-    const { rows, barStatus, existsStatus } = await plugin.consolidateSettingsAndElements();
+    const { rows, barStatus, existsStatus } = await plugin.consolidateSettingsAndElements(false);
 
     // Initialize the container
     const rowsContainer = document.createElement("div");

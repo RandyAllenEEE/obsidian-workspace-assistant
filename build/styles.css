@@ -517,3 +517,10 @@ MYSNIPPETS SUPPORT
 .workspace-assistant-settings .assistant-settings-subsection > summary.assistant-settings-section-header {
   font-size: var(--font-ui-small, 13px);
 }
+
+.setting-item:has(> .workspace-native-list) {
+  display: block;
+}
+.workspace-native-list {
+  margin-block-start: var(--size-4-3);
+}

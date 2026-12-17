@@ -1,4 +1,14 @@
-import { Setting, setIcon, ToggleComponent, DropdownComponent, TextComponent, TextAreaComponent, ButtonComponent, Notice } from "obsidian";
+import { rows, type Target } from "../setting-rows";
+import {
+    Setting,
+    setIcon,
+    ToggleComponent,
+    DropdownComponent,
+    TextComponent,
+    TextAreaComponent,
+    ButtonComponent,
+    Notice
+} from "obsidian";
 import { SidebarManager } from "./manager";
 import { t } from "../i18n/helpers";
 import { SidebarTabElement, SidebarBinding } from "../settings";
@@ -7,14 +17,16 @@ import { DEFAULT_MY_SIDEBAR_SETTINGS } from "../settings";
 import { GroupModal } from "./group-modal";
 import { renderIconLike } from "../utils/icon";
 
-export function renderSidebarSettings(containerEl: HTMLElement, manager: SidebarManager) {
+export function renderSidebarSettings(containerEl: Target, manager: SidebarManager, refresh: () => void) {
     // 1. Auto Hide Sub-menu
     createToggledSubSection(
+        refresh,
         containerEl,
-        t('Auto Hide'),
+        "Auto Hide",
         manager.plugin.settings.mySideBar?.autoHide?.enabled ?? true,
         async (enabled) => {
-            if (!manager.plugin.settings.mySideBar.autoHide) manager.plugin.settings.mySideBar.autoHide = { ...DEFAULT_MY_SIDEBAR_SETTINGS.autoHide };
+            if (!manager.plugin.settings.mySideBar.autoHide)
+                manager.plugin.settings.mySideBar.autoHide = { ...DEFAULT_MY_SIDEBAR_SETTINGS.autoHide };
             manager.plugin.settings.mySideBar.autoHide.enabled = enabled;
             await manager.plugin.saveSettings();
             if (enabled) manager.autoHideFeature.onload();
@@ -27,11 +39,13 @@ export function renderSidebarSettings(containerEl: HTMLElement, manager: Sidebar
 
     // 2. Ribbon Buttons Management
     createToggledSubSection(
+        refresh,
         containerEl,
-        t('Ribbon Buttons'),
+        "Ribbon Buttons",
         manager.plugin.settings.mySideBar?.ribbon?.enabled ?? true,
         async (enabled) => {
-            if (!manager.plugin.settings.mySideBar.ribbon) manager.plugin.settings.mySideBar.ribbon = { ...DEFAULT_MY_SIDEBAR_SETTINGS.ribbon };
+            if (!manager.plugin.settings.mySideBar.ribbon)
+                manager.plugin.settings.mySideBar.ribbon = { ...DEFAULT_MY_SIDEBAR_SETTINGS.ribbon };
             manager.plugin.settings.mySideBar.ribbon.enabled = enabled;
             await manager.plugin.saveSettings();
             if (enabled) await manager.ribbonFeature.onload();
@@ -44,11 +58,13 @@ export function renderSidebarSettings(containerEl: HTMLElement, manager: Sidebar
 
     // 3. Sidebar Tabs Management
     createToggledSubSection(
+        refresh,
         containerEl,
-        t('Sidebar Tabs'),
+        "Sidebar Tabs",
         manager.plugin.settings.mySideBar?.tabs?.enabled ?? true,
         async (enabled) => {
-            if (!manager.plugin.settings.mySideBar.tabs) manager.plugin.settings.mySideBar.tabs = { ...DEFAULT_MY_SIDEBAR_SETTINGS.tabs };
+            if (!manager.plugin.settings.mySideBar.tabs)
+                manager.plugin.settings.mySideBar.tabs = { ...DEFAULT_MY_SIDEBAR_SETTINGS.tabs };
             manager.plugin.settings.mySideBar.tabs.enabled = enabled;
             await manager.plugin.saveSettings();
             if (enabled) {
@@ -60,150 +76,257 @@ export function renderSidebarSettings(containerEl: HTMLElement, manager: Sidebar
             }
         },
         (contentEl) => {
-            renderSidebarTabsSettings(contentEl, manager);
+            renderSidebarTabsSettings(contentEl, manager, refresh);
         }
     );
 }
 
 function createToggledSubSection(
-    containerEl: HTMLElement,
-    title: string,
+    refresh: () => void,
+    containerEl: Target,
+    key: string,
     isEnabled: boolean,
     onToggle: (enabled: boolean) => void,
-    renderBody: (el: HTMLElement) => void
+    renderBody: (el: Target) => void
 ) {
-    const details = containerEl.createEl('details', { cls: 'assistant-module-frame' });
+    const title = t(key);
+    if ("field" in containerEl) {
+        const group = containerEl.section(key, false);
+        group.field(
+            key,
+            undefined,
+            { type: "toggle" },
+            () => isEnabled,
+            async (value) => {
+                await onToggle(value);
+                refresh();
+            }
+        );
+        if (isEnabled) renderBody(group);
+        return;
+    }
+    const details = containerEl.createEl("details", { cls: "assistant-module-frame" });
     // Keep closed by default
 
-    const summary = details.createEl('summary', { cls: 'assistant-settings-section-header' });
+    const summary = details.createEl("summary", { cls: "assistant-settings-section-header" });
 
-    const titleEl = summary.createEl('span');
+    const titleEl = summary.createEl("span");
     titleEl.innerText = title;
 
     // Toggle
-    const toggleContainer = summary.createEl('span');
-    toggleContainer.addEventListener('click', (e) => e.stopPropagation());
+    const toggleContainer = summary.createEl("span");
+    toggleContainer.addEventListener("click", (e) => e.stopPropagation());
 
-    new ToggleComponent(toggleContainer)
-        .setValue(isEnabled)
-        .onChange((value) => {
-            onToggle(value);
-        });
+    new ToggleComponent(toggleContainer).setValue(isEnabled).onChange((value) => {
+        onToggle(value);
+    });
 
-    const content = details.createEl('div');
+    const content = details.createEl("div");
 
     if (isEnabled) {
         renderBody(content);
     } else {
-        content.createEl('div', { text: t("Feature is disabled."), cls: "setting-item-description" });
+        content.createEl("div", { text: t("Feature is disabled."), cls: "setting-item-description" });
     }
 }
 
-function renderAutoHideSettings(containerEl: HTMLElement, manager: SidebarManager) {
+function renderAutoHideSettings(containerEl: Target, manager: SidebarManager) {
     const plugin = manager.plugin;
     const settings = plugin.settings.mySideBar.autoHide;
 
     // BASIC SETTINGS
-    new Setting(containerEl)
-        .setName(t("Left sidebar hover"))
-        .setDesc(t("Enables the expansion and collapsing of the left sidebar on hover."))
-        .addToggle((t) => t.setValue(settings.leftSidebar).onChange(async (v) => { settings.leftSidebar = v; await plugin.saveSettings(); }));
+    rows(containerEl).field(
+        "Left sidebar hover",
+        "Enables the expansion and collapsing of the left sidebar on hover.",
+        { type: "toggle" },
+        () => settings.leftSidebar,
+        async (v) => {
+            settings.leftSidebar = v;
+            await plugin.saveSettings();
+        }
+    );
 
-    new Setting(containerEl)
-        .setName(t("Right sidebar hover"))
-        .setDesc(t("Enables the expansion and collapsing of the right sidebar on hover. Only collapses the right panel unless you have a right ribbon."))
-        .addToggle((t) => t.setValue(settings.rightSidebar).onChange(async (v) => { settings.rightSidebar = v; await plugin.saveSettings(); }));
+    rows(containerEl).field(
+        "Right sidebar hover",
+        "Enables the expansion and collapsing of the right sidebar on hover. Only collapses the right panel unless you have a right ribbon.",
+        { type: "toggle" },
+        () => settings.rightSidebar,
+        async (v) => {
+            settings.rightSidebar = v;
+            await plugin.saveSettings();
+        }
+    );
 
-    new Setting(containerEl)
-        .setName(t("Sync left and right"))
-        .setDesc(t("If enabled, hovering over the right sidebar will also expand the left sidebar at the same time, and vice versa. (Left and Right sidebar must both be enabled above)"))
-        .addToggle((t) => t.setValue(settings.syncLeftRight).onChange(async (v) => { settings.syncLeftRight = v; await plugin.saveSettings(); }));
+    rows(containerEl).field(
+        "Sync left and right",
+        "If enabled, hovering over the right sidebar will also expand the left sidebar at the same time, and vice versa. (Left and Right sidebar must both be enabled above)",
+        { type: "toggle" },
+        () => settings.syncLeftRight,
+        async (v) => {
+            settings.syncLeftRight = v;
+            await plugin.saveSettings();
+        }
+    );
 
-    new Setting(containerEl)
-        .setName(t("Overlay mode"))
-        .setDesc(t("When enabled, sidebars will slide over the main content without affecting the layout. When disabled, sidebars will expand by pushing content."))
-        .addToggle((t) => t.setValue(settings.overlayMode).onChange(async (v) => {
+    rows(containerEl).field(
+        "Overlay mode",
+        "When enabled, sidebars will slide over the main content without affecting the layout. When disabled, sidebars will expand by pushing content.",
+        { type: "toggle" },
+        () => settings.overlayMode,
+        async (v) => {
             settings.overlayMode = v;
             document.body.toggleClass("sidebar-overlay-mode", v);
             await plugin.saveSettings();
-        }));
+        }
+    );
 
-    new Setting(containerEl).setName(t("Behavior")).setHeading();
+    if ("field" in containerEl) containerEl = containerEl.section("Behavior");
+    else
+        rows(containerEl).custom("Behavior", undefined, (row) => {
+            row.setHeading();
+        });
 
-    new Setting(containerEl)
-        .setName(t("Left sidebar pixel trigger"))
-        .setDesc(t("Specify the number of pixels from the left edge of the editor that will trigger the left sidebar to open on hover (must be greater than 0)"))
-        .addText(text => text.setValue(String(settings.leftSideBarPixelTrigger)).onChange(async v => {
-            const num = parseInt(v); if (!isNaN(num) && num > 0) { settings.leftSideBarPixelTrigger = num; await plugin.saveSettings(); }
-        }));
+    rows(containerEl).field(
+        "Left sidebar pixel trigger",
+        "Specify the number of pixels from the left edge of the editor that will trigger the left sidebar to open on hover (must be greater than 0)",
+        { type: "text" },
+        () => String(settings.leftSideBarPixelTrigger),
+        async (v) => {
+            const num = parseInt(v);
+            if (!isNaN(num) && num > 0) {
+                settings.leftSideBarPixelTrigger = num;
+                await plugin.saveSettings();
+            }
+        }
+    );
 
-    new Setting(containerEl)
-        .setName(t("Right sidebar pixel trigger"))
-        .setDesc(t("Specify the number of pixels from the right edge of the editor that will trigger the right sidebar to open on hover (must be greater than 0)"))
-        .addText(text => text.setValue(String(settings.rightSideBarPixelTrigger)).onChange(async v => {
-            const num = parseInt(v); if (!isNaN(num) && num > 0) { settings.rightSideBarPixelTrigger = num; await plugin.saveSettings(); }
-        }));
+    rows(containerEl).field(
+        "Right sidebar pixel trigger",
+        "Specify the number of pixels from the right edge of the editor that will trigger the right sidebar to open on hover (must be greater than 0)",
+        { type: "text" },
+        () => String(settings.rightSideBarPixelTrigger),
+        async (v) => {
+            const num = parseInt(v);
+            if (!isNaN(num) && num > 0) {
+                settings.rightSideBarPixelTrigger = num;
+                await plugin.saveSettings();
+            }
+        }
+    );
 
-    new Setting(containerEl).setName(t("Timing")).setHeading();
+    if ("field" in containerEl) containerEl = containerEl.section("Timing");
+    else
+        rows(containerEl).custom("Timing", undefined, (row) => {
+            row.setHeading();
+        });
 
-    new Setting(containerEl)
-        .setName(t("Sidebar collapse delay"))
-        .setDesc(t("The delay in milliseconds before the sidebar collapses after the mouse has left. Enter '0' to disable delay."))
-        .addText(text => text.setValue(String(settings.sidebarDelay)).onChange(async v => {
-            const num = parseInt(v); if (!isNaN(num) && num >= 0) { settings.sidebarDelay = num; await plugin.saveSettings(); }
-        }));
+    rows(containerEl).field(
+        "Sidebar collapse delay",
+        "The delay in milliseconds before the sidebar collapses after the mouse has left. Enter '0' to disable delay.",
+        { type: "text" },
+        () => String(settings.sidebarDelay),
+        async (v) => {
+            const num = parseInt(v);
+            if (!isNaN(num) && num >= 0) {
+                settings.sidebarDelay = num;
+                await plugin.saveSettings();
+            }
+        }
+    );
 
-    new Setting(containerEl)
-        .setName(t("Sidebar expand delay"))
-        .setDesc(t("The delay in milliseconds before the sidebar expands after hovering. Default is 200ms."))
-        .addText(text => text.setValue(String(settings.sidebarExpandDelay)).onChange(async v => {
-            const num = parseInt(v); if (!isNaN(num) && num >= 0) { settings.sidebarExpandDelay = num; await plugin.saveSettings(); }
-        }));
+    rows(containerEl).field(
+        "Sidebar expand delay",
+        "The delay in milliseconds before the sidebar expands after hovering. Default is 200ms.",
+        { type: "text" },
+        () => String(settings.sidebarExpandDelay),
+        async (v) => {
+            const num = parseInt(v);
+            if (!isNaN(num) && num >= 0) {
+                settings.sidebarExpandDelay = num;
+                await plugin.saveSettings();
+            }
+        }
+    );
 
-    new Setting(containerEl)
-        .setName(t("Expand/collapse animation speed"))
-        .setDesc(t("The speed of the sidebar expand/collapse animation in milliseconds."))
-        .addText(text => text.setValue(String(settings.expandCollapseSpeed)).onChange(async v => {
-            const num = parseInt(v); if (!isNaN(num) && num > 0) { settings.expandCollapseSpeed = num; manager.autoHideFeature.updateCSSVariables(); await plugin.saveSettings(); }
-        }));
+    rows(containerEl).field(
+        "Expand/collapse animation speed",
+        "The speed of the sidebar expand/collapse animation in milliseconds.",
+        { type: "text" },
+        () => String(settings.expandCollapseSpeed),
+        async (v) => {
+            const num = parseInt(v);
+            if (!isNaN(num) && num > 0) {
+                settings.expandCollapseSpeed = num;
+                manager.autoHideFeature.updateCSSVariables();
+                await plugin.saveSettings();
+            }
+        }
+    );
 
-    new Setting(containerEl).setName(t("Appearance")).setHeading();
+    if ("field" in containerEl) containerEl = containerEl.section("Appearance");
+    else
+        rows(containerEl).custom("Appearance", undefined, (row) => {
+            row.setHeading();
+        });
 
-    new Setting(containerEl)
-        .setName(t("Left sidebar maximum width"))
-        .setDesc(t("Specify the maximum width in pixels for the left sidebar when expanded"))
-        .addText(text => text.setValue(String(settings.leftSidebarMaxWidth)).onChange(async v => {
-            const num = parseInt(v); if (!isNaN(num) && num > 0) { settings.leftSidebarMaxWidth = num; manager.autoHideFeature.updateCSSVariables(); await plugin.saveSettings(); }
-        }));
+    rows(containerEl).field(
+        "Left sidebar maximum width",
+        "Specify the maximum width in pixels for the left sidebar when expanded",
+        { type: "text" },
+        () => String(settings.leftSidebarMaxWidth),
+        async (v) => {
+            const num = parseInt(v);
+            if (!isNaN(num) && num > 0) {
+                settings.leftSidebarMaxWidth = num;
+                manager.autoHideFeature.updateCSSVariables();
+                await plugin.saveSettings();
+            }
+        }
+    );
 
-    new Setting(containerEl)
-        .setName(t("Right sidebar maximum width"))
-        .setDesc(t("Specify the maximum width in pixels for the right sidebar when expanded"))
-        .addText(text => text.setValue(String(settings.rightSidebarMaxWidth)).onChange(async v => {
-            const num = parseInt(v); if (!isNaN(num) && num > 0) { settings.rightSidebarMaxWidth = num; manager.autoHideFeature.updateCSSVariables(); await plugin.saveSettings(); }
-        }));
+    rows(containerEl).field(
+        "Right sidebar maximum width",
+        "Specify the maximum width in pixels for the right sidebar when expanded",
+        { type: "text" },
+        () => String(settings.rightSidebarMaxWidth),
+        async (v) => {
+            const num = parseInt(v);
+            if (!isNaN(num) && num > 0) {
+                settings.rightSidebarMaxWidth = num;
+                manager.autoHideFeature.updateCSSVariables();
+                await plugin.saveSettings();
+            }
+        }
+    );
 }
 
-function renderRibbonSettings(containerEl: HTMLElement, manager: SidebarManager) {
-    containerEl.empty();
+function renderRibbonSettings(containerEl: Target, manager: SidebarManager) {
+    if (!("field" in containerEl)) containerEl.empty();
     const plugin = manager.plugin;
     const settings = plugin.settings.mySideBar.ribbon;
 
-    manager.ribbonFeature.processRibbon().then(() => {
-        new Setting(containerEl)
-            .setName(t("Startup Display Delay"))
-            .setDesc(t("Delay in milliseconds before showing ribbon icons on startup. If 'My Plugins' is enabled, this acts as a buffer time added to the max plugin load delay."))
-            .addText(text => text
-                .setPlaceholder("1000")
-                .setValue(String(settings.ribbonDisplayDelay))
-                .onChange(async (value) => {
-                    const num = parseInt(value);
-                    if (!isNaN(num) && num >= 0) {
-                        settings.ribbonDisplayDelay = num;
-                        await plugin.saveSettings();
-                    }
-                }));
+    rows(containerEl).field(
+        "Startup Display Delay",
+        "Delay in milliseconds before showing ribbon icons on startup. If 'My Plugins' is enabled, this acts as a buffer time added to the max plugin load delay.",
+        { type: "text", placeholder: "1000" },
+        () => String(settings.ribbonDisplayDelay),
+        async (value) => {
+            const num = parseInt(value);
+            if (!isNaN(num) && num >= 0) {
+                settings.ribbonDisplayDelay = num;
+                await plugin.saveSettings();
+            }
+        }
+    );
 
+    if ("field" in containerEl)
+        containerEl.custom(
+            "Drag to reorder",
+            "Drag to reorder ribbon icons. Click eye icon to toggle visibility.",
+            (row) => renderIcons(row.settingEl.createDiv({ cls: "workspace-native-list" }))
+        );
+    else void manager.ribbonFeature.processRibbon().then(() => renderIcons(containerEl));
+    function renderIcons(containerEl: HTMLElement) {
         const elements = Object.values(settings.elements).sort((a, b) => a.order - b.order);
 
         const info = containerEl.createEl("div", { cls: "setting-item-description" });
@@ -218,13 +341,18 @@ function renderRibbonSettings(containerEl: HTMLElement, manager: SidebarManager)
             return;
         }
 
-        elements.forEach(el => {
+        elements.forEach((el) => {
             renderRibbonRow(rowsContainer, el, manager, elements);
         });
-    });
+    }
 }
 
-function renderRibbonRow(container: HTMLElement, el: RibbonElement, manager: SidebarManager, allElements: RibbonElement[]) {
+function renderRibbonRow(
+    container: HTMLElement,
+    el: RibbonElement,
+    manager: SidebarManager,
+    allElements: RibbonElement[]
+) {
     // Legacy row style for Ribbon
     const rowEntry = container.createEl("div");
     rowEntry.addClass("statusbar-organizer-row");
@@ -235,7 +363,9 @@ function renderRibbonRow(container: HTMLElement, el: RibbonElement, manager: Sid
     // Handle
     const handle = rowEntry.createEl("span");
     handle.addClass("statusbar-organizer-row-handle");
-    handle.addEventListener("mousedown", (e) => handleRibbonDrag(e, rowEntry, el, manager, container, allElements));
+    handle.addEventListener("mousedown", (e) =>
+        handleRibbonDrag(e, rowEntry, el, manager, container, allElements)
+    );
 
     // Name
     const nameContainer = rowEntry.createEl("span", { cls: "statusbar-organizer-row-title" });
@@ -246,7 +376,11 @@ function renderRibbonRow(container: HTMLElement, el: RibbonElement, manager: Sid
         const iconSpan = nameContainer.createEl("span");
         renderIconLike(iconSpan, el.icon);
         const svg = iconSpan.querySelector("svg");
-        if (svg) { svg.setAttribute("width", "16"); svg.setAttribute("height", "16"); svg.style.verticalAlign = "middle"; }
+        if (svg) {
+            svg.setAttribute("width", "16");
+            svg.setAttribute("height", "16");
+            svg.style.verticalAlign = "middle";
+        }
     }
     nameContainer.createEl("span", { text: el.name || el.id });
 
@@ -266,7 +400,14 @@ function renderRibbonRow(container: HTMLElement, el: RibbonElement, manager: Sid
     });
 }
 
-function handleRibbonDrag(e: MouseEvent, row: HTMLElement, el: RibbonElement, manager: SidebarManager, container: HTMLElement, allElements: RibbonElement[]) {
+function handleRibbonDrag(
+    e: MouseEvent,
+    row: HTMLElement,
+    el: RibbonElement,
+    manager: SidebarManager,
+    container: HTMLElement,
+    allElements: RibbonElement[]
+) {
     e.preventDefault();
     const startY = e.clientY;
     const startIndex = Array.from(container.children).indexOf(row);
@@ -309,48 +450,74 @@ function handleRibbonDrag(e: MouseEvent, row: HTMLElement, el: RibbonElement, ma
 
 // --- SIDEBAR TABS UI ---
 
-function renderSidebarTabsSettings(containerEl: HTMLElement, manager: SidebarManager) {
-    containerEl.empty();
+function renderSidebarTabsSettings(containerEl: Target, manager: SidebarManager, refresh?: () => void) {
+    if (!("field" in containerEl)) containerEl.empty();
     const settings = manager.plugin.settings.mySideBar.tabs;
 
     // Remove Contextual Bindings Top View, now integrated.
 
     // Main Layout controls
-    new Setting(containerEl)
-        .setName(t("Scan Current Layout"))
-        .setDesc(t("Scan and apply"))
-        .addButton(btn => btn
-            .setButtonText(t("Scan"))
-            .onClick(async () => {
+    rows(containerEl).custom("Scan Current Layout", "Scan and apply", (row) => {
+        row.addButton((btn) =>
+            btn.setButtonText(t("Scan")).onClick(async () => {
                 await manager.tabsFeature.scanAndApply();
-                renderSidebarTabsSettings(containerEl, manager);
-            }));
+                "field" in containerEl ? refresh?.() : renderSidebarTabsSettings(containerEl, manager);
+            })
+        );
+    });
 
-    new Setting(containerEl)
-        .setName(t("Add New Group"))
-        .setDesc(t("Create a new contextual group binding"))
-        .addButton(btn => btn
-            .setButtonText(t("Add Group"))
-            .onClick(() => {
-                new GroupModal(manager.app, manager, () => renderSidebarTabsSettings(containerEl, manager)).open();
-            }));
+    rows(containerEl).custom("Add New Group", "Create a new contextual group binding", (row) => {
+        row.addButton((btn) =>
+            btn.setButtonText(t("Add Group")).onClick(() => {
+                new GroupModal(manager.app, manager, () =>
+                    "field" in containerEl ? refresh?.() : renderSidebarTabsSettings(containerEl, manager)
+                ).open();
+            })
+        );
+    });
 
+    if ("field" in containerEl) {
+        containerEl.custom(
+            "Manage placement of sidebar tabs (like File Explorer, Search).",
+            undefined,
+            (row) => renderTabLists(row.settingEl.createDiv({ cls: "workspace-native-list" }), manager),
+            [t("Left Sidebar"), t("Right Sidebar"), t("Hidden")]
+        );
+    } else renderTabLists(containerEl, manager);
+}
+function renderTabLists(containerEl: HTMLElement, manager: SidebarManager) {
+    const settings = manager.plugin.settings.mySideBar.tabs;
     const elements = Object.values(settings.elements).sort((a, b) => a.order - b.order);
     const bindings = settings.bindings || [];
 
     // Filter out Slave tabs from UI lists
-    const slaveIds = bindings.map(b => b.slaveId);
+    const slaveIds = bindings.map((b) => b.slaveId);
 
-    const leftElements = elements.filter(e => e.side === 'left' && e.visible && !slaveIds.includes(e.id));
-    const rightElements = elements.filter(e => e.side === 'right' && e.visible && !slaveIds.includes(e.id));
-    const hiddenElements = elements.filter(e => !e.visible && !slaveIds.includes(e.id));
+    const leftElements = elements.filter((e) => e.side === "left" && e.visible && !slaveIds.includes(e.id));
+    const rightElements = elements.filter((e) => e.side === "right" && e.visible && !slaveIds.includes(e.id));
+    const hiddenElements = elements.filter((e) => !e.visible && !slaveIds.includes(e.id));
 
     renderTabGroup(containerEl, t("Left Sidebar"), leftElements, manager);
     renderTabGroup(containerEl, t("Right Sidebar"), rightElements, manager);
     renderTabGroup(containerEl, t("Hidden"), hiddenElements, manager);
 }
 
-function renderTabGroup(container: HTMLElement, title: string, groupElements: SidebarTabElement[], manager: SidebarManager) {
+function redrawTabList(container: HTMLElement, manager: SidebarManager) {
+    const list = container.closest<HTMLElement>(".workspace-native-list");
+    if (list) {
+        list.empty();
+        renderTabLists(list, manager);
+    } else if (container.parentElement) {
+        renderSidebarTabsSettings(container.parentElement, manager);
+    }
+}
+
+function renderTabGroup(
+    container: HTMLElement,
+    title: string,
+    groupElements: SidebarTabElement[],
+    manager: SidebarManager
+) {
     if (groupElements.length === 0 && title !== t("Hidden")) return;
 
     const heading = container.createEl("div", {
@@ -368,7 +535,7 @@ function renderTabGroup(container: HTMLElement, title: string, groupElements: Si
 
     const listContainer = container.createDiv();
 
-    groupElements.forEach(el => {
+    groupElements.forEach((el) => {
         renderTabRow(listContainer, el, manager);
     });
 }
@@ -384,7 +551,7 @@ function renderTabRow(container: HTMLElement, el: SidebarTabElement, manager: Si
     // Check if this is a master of a group
     const settings = manager.plugin.settings.mySideBar.tabs;
     const bindings = settings.bindings || [];
-    const binding = bindings.find(b => b.masterId === el.id);
+    const binding = bindings.find((b) => b.masterId === el.id);
 
     // Handle (Now on the left)
     const handle = row.createEl("span");
@@ -395,7 +562,7 @@ function renderTabRow(container: HTMLElement, el: SidebarTabElement, manager: Si
     handle.addEventListener("mousedown", (e) => handleTabDrag(e, row, el, manager, container));
 
     // Icon
-    const iconToUse = (binding && binding.groupSvg) ? binding.groupSvg : el.icon;
+    const iconToUse = binding && binding.groupSvg ? binding.groupSvg : el.icon;
     if (iconToUse) {
         const iconSpan = row.createEl("span");
         iconSpan.style.display = "flex";
@@ -445,7 +612,7 @@ function renderTabRow(container: HTMLElement, el: SidebarTabElement, manager: Si
                         slave.order = master.order + 0.5;
 
                         const all = Object.values(settings.elements).sort((a, b) => a.order - b.order);
-                        all.forEach((item, idx) => item.order = idx);
+                        all.forEach((item, idx) => (item.order = idx));
                     }
 
                     bindings.splice(index, 1);
@@ -455,12 +622,12 @@ function renderTabRow(container: HTMLElement, el: SidebarTabElement, manager: Si
 
                     // Fixed: Use contextualFeature
                     const leaves = manager.contextualFeature.findLeavesByType(binding.masterId);
-                    leaves.forEach(l => manager.contextualFeature.restoreVisuals(l, binding.masterId));
+                    leaves.forEach((l) => manager.contextualFeature.restoreVisuals(l, binding.masterId));
 
                     await manager.tabsFeature.applyLayout();
 
                     // Re-render
-                    renderSidebarTabsSettings(container.parentElement!.parentElement!, manager);
+                    redrawTabList(container, manager);
                 }
             });
     } else {
@@ -474,14 +641,20 @@ function renderTabRow(container: HTMLElement, el: SidebarTabElement, manager: Si
                 if (value === "hidden") {
                     await manager.tabsFeature.updateTab(el.id, { visible: false });
                 } else {
-                    await manager.tabsFeature.updateTab(el.id, { side: value as 'left' | 'right', visible: true });
+                    await manager.tabsFeature.updateTab(el.id, { side: value as "left" | "right", visible: true });
                 }
-                renderSidebarTabsSettings(container.parentElement!.parentElement!, manager);
+                redrawTabList(container, manager);
             });
     }
 }
 
-function handleTabDrag(e: MouseEvent, row: HTMLElement, el: SidebarTabElement, manager: SidebarManager, container: HTMLElement) {
+function handleTabDrag(
+    e: MouseEvent,
+    row: HTMLElement,
+    el: SidebarTabElement,
+    manager: SidebarManager,
+    container: HTMLElement
+) {
     e.preventDefault();
     const startY = e.clientY;
     const startIndex = Array.from(container.children).indexOf(row);
@@ -514,7 +687,9 @@ function handleTabDrag(e: MouseEvent, row: HTMLElement, el: SidebarTabElement, m
             // 1. Determine NEW visual order from DOM
             const siblings = Array.from(container.children) as HTMLElement[];
             // Filter only those representing IDs (they have data-tab-id)
-            const orderedIds = siblings.map(s => s.getAttribute("data-tab-id")).filter(id => id && settings.elements[id]);
+            const orderedIds = siblings
+                .map((s) => s.getAttribute("data-tab-id"))
+                .filter((id) => id && settings.elements[id]);
 
             // 2. We only re-order the SUBSET of elements shown in this specific list (Layout Container)
             //    But we need to assign them 'global' orders.
@@ -522,8 +697,8 @@ function handleTabDrag(e: MouseEvent, row: HTMLElement, el: SidebarTabElement, m
             //    Then re-assign them based on the new visual sequence.
 
             if (orderedIds.length > 0) {
-                const subsetElements = orderedIds.map(id => settings.elements[id!]);
-                const availableOrders = subsetElements.map(x => x.order).sort((a, b) => a - b);
+                const subsetElements = orderedIds.map((id) => settings.elements[id!]);
+                const availableOrders = subsetElements.map((x) => x.order).sort((a, b) => a - b);
 
                 // Apply new order
                 orderedIds.forEach((id, idx) => {
@@ -536,7 +711,7 @@ function handleTabDrag(e: MouseEvent, row: HTMLElement, el: SidebarTabElement, m
             // 3. SLAVE FOLLOW MASTER
             //    Check if any binding needs sync
             const bindings = settings.bindings || [];
-            bindings.forEach(b => {
+            bindings.forEach((b) => {
                 const master = settings.elements[b.masterId];
                 const slave = settings.elements[b.slaveId];
                 if (master && slave) {
@@ -547,7 +722,7 @@ function handleTabDrag(e: MouseEvent, row: HTMLElement, el: SidebarTabElement, m
 
             // 4. Normalize ALL orders to clean integers/floats
             const all = Object.values(settings.elements).sort((a, b) => a.order - b.order);
-            all.forEach((item, index) => item.order = index);
+            all.forEach((item, index) => (item.order = index));
 
             await manager.plugin.saveSettings();
             await manager.tabsFeature.applyLayout();

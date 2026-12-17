@@ -637,6 +637,9 @@ describe("manager stability behavior", () => {
             expect(plugin.saveSettings).not.toHaveBeenCalled();
 
             statusBar.createDiv({ cls: "status-bar-item plugin-untracked" });
+            const preview = await manager.consolidateSettingsAndElements(false);
+            expect(preview.rows.length).toBeGreaterThan(0);
+            expect(plugin.saveSettings).not.toHaveBeenCalled();
             await manager.consolidateSettingsAndElements();
             expect(plugin.saveSettings).toHaveBeenCalledTimes(1);
             expect(plugin.settings.myStatusBar.status["plugin-untracked;1"]).toMatchObject({ visible: true });
