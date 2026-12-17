@@ -1,3 +1,4 @@
+import { handleChange, observe } from "../utils/settings/lifecycle";
 import { StatusBarManager } from "./manager";
 import { setIcon } from "obsidian";
 import { BarStatus, ExistsStatus, StatusBarElement } from "./types";
@@ -89,9 +90,9 @@ export async function initializeRows(plugin: StatusBarManager, settingsContainer
         const visibilitySpan = document.createElement("span");
         visibilitySpan.addClass("statusbar-organizer-row-visibility");
         visibilitySpan.setAttribute("aria-label", currentExists ? t("Visibility") : t("Remove orphan"));
-        visibilitySpan.onclick = (() => {
-            if (currentExists) toggleVisibility(plugin, barStatus, row);
-            else removeOrphan(plugin, rowsContainer, barStatus, row);
+        visibilitySpan.onclick = observe(async () => {
+            if (currentExists) await toggleVisibility(plugin, barStatus, row);
+            else await removeOrphan(plugin, rowsContainer, barStatus, row);
         });
         setIcon(visibilitySpan, currentExists ? (currentStatus.visible ? "eye" : "eye-off") : "trash-2");
         entry.appendChild(visibilitySpan);
@@ -119,7 +120,7 @@ async function toggleVisibility(plugin: StatusBarManager, barStatus: BarStatus, 
         setIcon((row.entry as HTMLDivElement).children[3] as HTMLElement, "eye-off");
     }
 
-    plugin.saveStatus(barStatus);
+    await plugin.saveStatus(barStatus);
 }
 
 async function removeOrphan(plugin: StatusBarManager, rowsContainer: HTMLDivElement, barStatus: BarStatus, row: StatusBarElement) {
@@ -133,7 +134,7 @@ async function removeOrphan(plugin: StatusBarManager, rowsContainer: HTMLDivElem
         barStatus[entry.getAttribute("data-statusbar-organizer-id") as string].position = entryIndex;
 
     // Save the settings
-    plugin.saveStatus(barStatus);
+    await plugin.saveStatus(barStatus);
 }
 
 function cloneRow(
@@ -286,7 +287,7 @@ function handleMouseDown(
     window.addEventListener('mousemove', handleMouseMove);
 
     // Handle release
-    async function handleMouseUp() {
+    function handleMouseUp() {
         deleteRowClone(settingsContainer, stationaryRow, movableRow);
 
         dragging = false;
@@ -294,7 +295,7 @@ function handleMouseDown(
         window.removeEventListener('mouseup', handleMouseUp);
         window.removeEventListener('mousemove', handleMouseMove);
 
-        plugin.saveStatus(barStatus);
+        handleChange(() => plugin.saveStatus(barStatus));
     }
     window.addEventListener('mouseup', handleMouseUp);
 }

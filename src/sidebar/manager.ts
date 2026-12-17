@@ -30,11 +30,24 @@ export class SidebarManager {
     async onload() {
         if (this.isLoaded || !this.plugin.settings.mySideBar.enabled) return;
         this.isLoaded = true;
-        if (this.plugin.settings.mySideBar.autoHide?.enabled) this.autoHideFeature.onload();
-        if (this.plugin.settings.mySideBar.ribbon?.enabled) await this.ribbonFeature.onload();
-        if (this.plugin.settings.mySideBar.tabs?.enabled) {
+        await this.syncFeatures();
+    }
+
+    async syncFeatures() {
+        const active = () => this.isLoaded && this.plugin.settings.mySideBar.enabled;
+        if (!active()) return;
+        const settings = this.plugin.settings.mySideBar;
+        if (settings.autoHide?.enabled) this.autoHideFeature.onload();
+        else this.autoHideFeature.onunload();
+        if (settings.ribbon?.enabled) await this.ribbonFeature.onload();
+        else this.ribbonFeature.onunload();
+        if (!active()) return;
+        if (settings.tabs?.enabled) {
             await this.tabsFeature.onload();
-            this.contextualFeature.onload();
+            if (active() && settings.tabs.enabled) this.contextualFeature.onload();
+        } else {
+            this.contextualFeature.onunload();
+            this.tabsFeature.onunload();
         }
     }
 

@@ -186,11 +186,11 @@ class PluginsSettingsView {
                     this.dropdowns.push(dropdown);
                     this.addDelayOptions(dropdown);
 
-                    dropdown.setValue(currentValue).onChange(async (value: string) => {
+                    dropdown.setValue(currentValue).onChange(observe(async (value: string) => {
                         if (!isLoadingMethod(value)) return;
                         await this.manager.updatePluginSettings(plugin.id, value);
                         await this.manager.setPluginStartup(plugin.id);
-                    });
+                    }));
                 })
                 .then((setting) => {
                     if (this.manager.deviceSettings.showDescriptions) {

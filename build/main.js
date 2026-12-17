@@ -40,25 +40,37 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 
 // src/utils/settings/module-toggle.ts
+var states = /* @__PURE__ */ new WeakMap();
 function moduleToggle(owner, current, feature, available = () => true) {
-  let revision = 0;
-  let applied = current().enabled;
-  let running = Promise.resolve();
+  var _a;
+  const state = (_a = states.get(feature)) != null ? _a : { revision: 0, applied: current().enabled, running: Promise.resolve() };
+  states.set(feature, state);
   return async (enabled) => {
-    const requested = ++revision;
+    if (owner.settingsWriter.isClosed())
+      return;
+    const requested = ++state.revision;
     current().enabled = enabled;
-    await owner.saveSettings();
-    const update = running.then(async () => {
-      if (owner.settingsWriter.isClosed() || !available() || requested !== revision || current().enabled !== enabled || applied === enabled)
-        return;
-      if (enabled)
-        await feature.onload();
-      else
-        feature.onunload();
-      applied = enabled;
-    });
-    running = update.catch(() => void 0);
-    return update;
+    try {
+      await owner.saveSettings();
+    } finally {
+      const update = state.running.then(async () => {
+        var _a2;
+        if (owner.settingsWriter.isClosed() || requested !== state.revision || current().enabled !== enabled || enabled && !available())
+          return;
+        if (state.applied === enabled) {
+          if (enabled)
+            await ((_a2 = feature.syncFeatures) == null ? void 0 : _a2.call(feature));
+          return;
+        }
+        if (enabled)
+          await feature.onload();
+        else
+          feature.onunload();
+        state.applied = enabled;
+      });
+      state.running = update.catch(() => void 0);
+      await update;
+    }
   };
 }
 
@@ -1168,7 +1180,7 @@ var FoldersManager = class {
       this.settings.areFoldersHidden ? "eye" : "eye-off",
       this.settings.areFoldersHidden ? t("Show hidden folders") : t("Hide hidden folders again"),
       (evt) => {
-        this.toggleFunctionality();
+        handleChange(() => this.toggleFunctionality());
       }
     );
     if (!this.settings.hideBottomStatusBarIndicatorText) {
@@ -1271,10 +1283,18 @@ function field(root, path, optional) {
   return { keys, value: cursor };
 }
 var SettingsAccess = class {
-  constructor(current, save, options = {}) {
+  constructor(current, save, options = {}, edits = /* @__PURE__ */ new Map()) {
     this.current = current;
     this.save = save;
     this.options = options;
+    this.edits = edits;
+  }
+  /** Track the latest intent even if refreshing the settings tree rebuilds the control. */
+  beginEdit(path) {
+    var _a;
+    const revision = ((_a = this.edits.get(path)) != null ? _a : 0) + 1;
+    this.edits.set(path, revision);
+    return () => !this.isClosed() && this.edits.get(path) === revision;
   }
   isClosed() {
     var _a, _b, _c;
@@ -1310,7 +1330,6 @@ var SettingsAccess = class {
 function fieldsFor(rows2, settings) {
   return {
     field(def) {
-      let lastEdit = 0;
       const read = () => {
         const stored = settings.read(def.path);
         return def.fromStorage ? def.fromStorage(stored) : stored;
@@ -1330,14 +1349,14 @@ function fieldsFor(rows2, settings) {
         const value = def.toStorage ? def.toStorage(input) : input;
         if (Object.is(settings.read(def.path), value))
           return;
-        const edit = ++lastEdit;
+        const isCurrent = settings.beginEdit(def.path);
         const saved = settings.write(def.path, value);
         try {
           (_a = def.refresh) == null ? void 0 : _a.call(def);
         } finally {
           await saved;
         }
-        if (edit === lastEdit && !settings.isClosed() && Object.is(settings.read(def.path), value)) {
+        if (isCurrent() && Object.is(settings.read(def.path), value)) {
           await ((_b = def.onChanged) == null ? void 0 : _b.call(def, value));
         }
       };
@@ -1345,7 +1364,13 @@ function fieldsFor(rows2, settings) {
     }
   };
 }
+var editsByOwner = /* @__PURE__ */ new WeakMap();
 function settingsOf(owner) {
+  let edits = editsByOwner.get(owner);
+  if (!edits) {
+    edits = /* @__PURE__ */ new Map();
+    editsByOwner.set(owner, edits);
+  }
   return new SettingsAccess(
     () => owner.settings,
     () => {
@@ -1355,7 +1380,8 @@ function settingsOf(owner) {
     { isClosed: () => {
       var _a, _b;
       return (_b = (_a = owner.settingsWriter) == null ? void 0 : _a.isClosed()) != null ? _b : false;
-    } }
+    } },
+    edits
   );
 }
 
@@ -1843,12 +1869,12 @@ async function initializeRows(plugin, settingsContainer) {
     const visibilitySpan = document.createElement("span");
     visibilitySpan.addClass("statusbar-organizer-row-visibility");
     visibilitySpan.setAttribute("aria-label", currentExists ? t("Visibility") : t("Remove orphan"));
-    visibilitySpan.onclick = () => {
+    visibilitySpan.onclick = observe(async () => {
       if (currentExists)
-        toggleVisibility(plugin, barStatus, row);
+        await toggleVisibility(plugin, barStatus, row);
       else
-        removeOrphan(plugin, rowsContainer, barStatus, row);
-    };
+        await removeOrphan(plugin, rowsContainer, barStatus, row);
+    });
     (0, import_obsidian4.setIcon)(visibilitySpan, currentExists ? currentStatus.visible ? "eye" : "eye-off" : "trash-2");
     entry.appendChild(visibilitySpan);
   }
@@ -1870,14 +1896,14 @@ async function toggleVisibility(plugin, barStatus, row) {
     (_d = row.entry) == null ? void 0 : _d.addClass("statusbar-organizer-row-hidden");
     (0, import_obsidian4.setIcon)(row.entry.children[3], "eye-off");
   }
-  plugin.saveStatus(barStatus);
+  await plugin.saveStatus(barStatus);
 }
 async function removeOrphan(plugin, rowsContainer, barStatus, row) {
   rowsContainer.removeChild(row.entry);
   delete barStatus[row.id];
   for (const [entryIndex, entry] of Array.from(rowsContainer.children).entries())
     barStatus[entry.getAttribute("data-statusbar-organizer-id")].position = entryIndex;
-  plugin.saveStatus(barStatus);
+  await plugin.saveStatus(barStatus);
 }
 function cloneRow(settingsContainer, barStatus, existsStatus, rowsContainer, event, row) {
   const realEntry = row.entry;
@@ -1961,12 +1987,12 @@ function handleMouseDown(event, plugin, barStatus, existsStatus, settingsContain
     (_b = plugin.spooler) == null ? void 0 : _b.enableObserver();
   }
   window.addEventListener("mousemove", handleMouseMove);
-  async function handleMouseUp() {
+  function handleMouseUp() {
     deleteRowClone(settingsContainer, stationaryRow, movableRow);
     dragging = false;
     window.removeEventListener("mouseup", handleMouseUp);
     window.removeEventListener("mousemove", handleMouseMove);
-    plugin.saveStatus(barStatus);
+    handleChange(() => plugin.saveStatus(barStatus));
   }
   window.addEventListener("mouseup", handleMouseUp);
 }
@@ -2429,12 +2455,12 @@ var PluginsSettingsView = class {
       new import_obsidian6.Setting(list).setName(plugin.name).addDropdown((dropdown) => {
         this.dropdowns.push(dropdown);
         this.addDelayOptions(dropdown);
-        dropdown.setValue(currentValue).onChange(async (value) => {
+        dropdown.setValue(currentValue).onChange(observe(async (value) => {
           if (!isLoadingMethod(value))
             return;
           await this.manager.updatePluginSettings(plugin.id, value);
           await this.manager.setPluginStartup(plugin.id);
-        });
+        }));
       }).then((setting) => {
         if (this.manager.deviceSettings.showDescriptions) {
           setting.setDesc(plugin.description);
@@ -4604,17 +4630,34 @@ var SidebarManager = class {
     );
   }
   async onload() {
-    var _a, _b, _c;
     if (this.isLoaded || !this.plugin.settings.mySideBar.enabled)
       return;
     this.isLoaded = true;
-    if ((_a = this.plugin.settings.mySideBar.autoHide) == null ? void 0 : _a.enabled)
+    await this.syncFeatures();
+  }
+  async syncFeatures() {
+    var _a, _b, _c;
+    const active = () => this.isLoaded && this.plugin.settings.mySideBar.enabled;
+    if (!active())
+      return;
+    const settings = this.plugin.settings.mySideBar;
+    if ((_a = settings.autoHide) == null ? void 0 : _a.enabled)
       this.autoHideFeature.onload();
-    if ((_b = this.plugin.settings.mySideBar.ribbon) == null ? void 0 : _b.enabled)
+    else
+      this.autoHideFeature.onunload();
+    if ((_b = settings.ribbon) == null ? void 0 : _b.enabled)
       await this.ribbonFeature.onload();
-    if ((_c = this.plugin.settings.mySideBar.tabs) == null ? void 0 : _c.enabled) {
+    else
+      this.ribbonFeature.onunload();
+    if (!active())
+      return;
+    if ((_c = settings.tabs) == null ? void 0 : _c.enabled) {
       await this.tabsFeature.onload();
-      this.contextualFeature.onload();
+      if (active() && settings.tabs.enabled)
+        this.contextualFeature.onload();
+    } else {
+      this.contextualFeature.onunload();
+      this.tabsFeature.onunload();
     }
   }
   onunload() {
@@ -4691,12 +4734,12 @@ var GroupModal = class extends import_obsidian17.Modal {
     new import_obsidian17.Setting(fields).setName(t("Slave View ID")).setDesc(t("The view ID of the split tab (hidden until group is active)")).addText((text) => text.onChange((value) => this.slaveId = value));
     new import_obsidian17.Setting(fields).setName(t("Group Name")).setDesc(t("Name to display on the tab")).addText((text) => text.onChange((value) => this.groupName = value));
     new import_obsidian17.Setting(fields).setName(t("Group Icon")).setDesc(t("SVG Code or Lucide Icon Name")).addTextArea((text) => text.setPlaceholder('<svg...> or "star"').onChange((value) => this.groupSvg = value));
-    new import_obsidian17.Setting(fields).addButton((btn) => btn.setButtonText(t("Add Group")).setCta().onClick(async () => {
+    new import_obsidian17.Setting(fields).addButton((btn) => btn.setButtonText(t("Add Group")).setCta().onClick(observe(async () => {
       if (await this.createGroup()) {
         this.close();
         this.onSubmit();
       }
-    }));
+    })));
   }
   onClose() {
     const { contentEl } = this;
@@ -5028,7 +5071,7 @@ function renderRibbonRow(container, el, manager, allElements) {
   const visBtn = rowEntry.createEl("span", { cls: "statusbar-organizer-row-visibility" });
   visBtn.style.cursor = "pointer";
   (0, import_obsidian18.setIcon)(visBtn, el.visible ? "eye" : "eye-off");
-  visBtn.addEventListener("click", async () => {
+  visBtn.addEventListener("click", observe(async () => {
     await manager.ribbonFeature.toggleVisibility(el.id);
     if (manager.plugin.settings.mySideBar.ribbon.elements[el.id].visible) {
       rowEntry.removeClass("statusbar-organizer-row-hidden");
@@ -5037,7 +5080,7 @@ function renderRibbonRow(container, el, manager, allElements) {
       rowEntry.addClass("statusbar-organizer-row-hidden");
       (0, import_obsidian18.setIcon)(visBtn, "eye-off");
     }
-  });
+  }));
 }
 function handleRibbonDrag(e, row, el, manager, container, allElements) {
   e.preventDefault();
@@ -5061,7 +5104,7 @@ function handleRibbonDrag(e, row, el, manager, container, allElements) {
       }
     });
   };
-  const onMouseUp = async () => {
+  const onMouseUp = observe(async () => {
     document.removeEventListener("mousemove", onMouseMove);
     document.removeEventListener("mouseup", onMouseUp);
     if (newIndex !== startIndex) {
@@ -5073,7 +5116,7 @@ function handleRibbonDrag(e, row, el, manager, container, allElements) {
       await manager.plugin.saveSettings();
       await manager.ribbonFeature.processRibbon();
     }
-  };
+  });
   document.addEventListener("mousemove", onMouseMove);
   document.addEventListener("mouseup", onMouseUp);
 }
@@ -5083,10 +5126,10 @@ function renderSidebarTabsSettings(containerEl, manager, refresh) {
   const settings = manager.plugin.settings.mySideBar.tabs;
   rows(containerEl).custom("Scan Current Layout", "Scan and apply", (row) => {
     row.addButton(
-      (btn) => btn.setButtonText(t("Scan")).onClick(async () => {
+      (btn) => btn.setButtonText(t("Scan")).onClick(observe(async () => {
         await manager.tabsFeature.scanAndApply();
         "field" in containerEl ? refresh == null ? void 0 : refresh() : renderSidebarTabsSettings(containerEl, manager);
-      })
+      }))
     );
   });
   rows(containerEl).custom("Add New Group", "Create a new contextual group binding", (row) => {
@@ -5214,14 +5257,14 @@ function renderTabRow(container, el, manager) {
       }
     }));
   } else {
-    new import_obsidian18.DropdownComponent(control).addOption("left", t("Left Sidebar")).addOption("right", t("Right Sidebar")).addOption("hidden", t("Hidden")).setValue(el.visible ? el.side : "hidden").onChange(async (value) => {
+    new import_obsidian18.DropdownComponent(control).addOption("left", t("Left Sidebar")).addOption("right", t("Right Sidebar")).addOption("hidden", t("Hidden")).setValue(el.visible ? el.side : "hidden").onChange(observe(async (value) => {
       if (value === "hidden") {
         await manager.tabsFeature.updateTab(el.id, { visible: false });
       } else {
         await manager.tabsFeature.updateTab(el.id, { side: value, visible: true });
       }
       redrawTabList(container, manager);
-    });
+    }));
   }
 }
 function handleTabDrag(e, row, el, manager, container) {
@@ -5246,7 +5289,7 @@ function handleTabDrag(e, row, el, manager, container) {
       }
     });
   };
-  const onMouseUp = async () => {
+  const onMouseUp = observe(async () => {
     document.removeEventListener("mousemove", onMouseMove);
     document.removeEventListener("mouseup", onMouseUp);
     if (newIndex !== startIndex) {
@@ -5275,7 +5318,7 @@ function handleTabDrag(e, row, el, manager, container) {
       await manager.plugin.saveSettings();
       await manager.tabsFeature.applyLayout();
     }
-  };
+  });
   document.addEventListener("mousemove", onMouseMove);
   document.addEventListener("mouseup", onMouseUp);
 }
@@ -5311,7 +5354,7 @@ var AssistantPlugin = class extends import_obsidian19.Plugin {
       name: t("Toggle visibility of hidden folders"),
       callback: () => {
         if (this.settings.myFolders.enabled)
-          this.foldersManager.toggleFunctionality();
+          handleChange(() => this.foldersManager.toggleFunctionality());
       }
     });
     this.addCommand({

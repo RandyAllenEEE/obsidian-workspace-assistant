@@ -1,3 +1,4 @@
+import { observe } from "../utils/settings/lifecycle";
 import { App, Modal, Setting, TextComponent, TextAreaComponent, Notice } from "obsidian";
 import { SidebarManager } from "./manager";
 import { t } from "../i18n/helpers";
@@ -55,12 +56,12 @@ export class GroupModal extends Modal {
             .addButton(btn => btn
                 .setButtonText(t("Add Group"))
                 .setCta()
-                .onClick(async () => {
+                .onClick(observe(async () => {
                     if (await this.createGroup()) {
                         this.close();
                         this.onSubmit();
                     }
-                }));
+                })));
     }
 
     onClose() {

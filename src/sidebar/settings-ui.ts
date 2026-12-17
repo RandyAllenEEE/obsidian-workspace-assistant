@@ -341,7 +341,7 @@ function renderRibbonRow(
     const visBtn = rowEntry.createEl("span", { cls: "statusbar-organizer-row-visibility" });
     visBtn.style.cursor = "pointer";
     setIcon(visBtn, el.visible ? "eye" : "eye-off");
-    visBtn.addEventListener("click", async () => {
+    visBtn.addEventListener("click", observe(async () => {
         await manager.ribbonFeature.toggleVisibility(el.id);
         if (manager.plugin.settings.mySideBar.ribbon.elements[el.id].visible) {
             rowEntry.removeClass("statusbar-organizer-row-hidden");
@@ -350,7 +350,7 @@ function renderRibbonRow(
             rowEntry.addClass("statusbar-organizer-row-hidden");
             setIcon(visBtn, "eye-off");
         }
-    });
+    }));
 }
 
 function handleRibbonDrag(
@@ -383,7 +383,7 @@ function handleRibbonDrag(
         });
     };
 
-    const onMouseUp = async () => {
+    const onMouseUp = observe(async () => {
         document.removeEventListener("mousemove", onMouseMove);
         document.removeEventListener("mouseup", onMouseUp);
 
@@ -396,7 +396,7 @@ function handleRibbonDrag(
             await manager.plugin.saveSettings();
             await manager.ribbonFeature.processRibbon();
         }
-    };
+    });
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener("mouseup", onMouseUp);
 }
@@ -412,10 +412,10 @@ function renderSidebarTabsSettings(containerEl: Target, manager: SidebarManager,
     // Main Layout controls
     rows(containerEl).custom("Scan Current Layout", "Scan and apply", (row) => {
         row.addButton((btn) =>
-            btn.setButtonText(t("Scan")).onClick(async () => {
+            btn.setButtonText(t("Scan")).onClick(observe(async () => {
                 await manager.tabsFeature.scanAndApply();
                 "field" in containerEl ? refresh?.() : renderSidebarTabsSettings(containerEl, manager);
-            })
+            }))
         );
     });
 
@@ -590,14 +590,14 @@ function renderTabRow(container: HTMLElement, el: SidebarTabElement, manager: Si
             .addOption("right", t("Right Sidebar"))
             .addOption("hidden", t("Hidden"))
             .setValue(el.visible ? el.side : "hidden")
-            .onChange(async (value) => {
+            .onChange(observe(async (value) => {
                 if (value === "hidden") {
                     await manager.tabsFeature.updateTab(el.id, { visible: false });
                 } else {
                     await manager.tabsFeature.updateTab(el.id, { side: value as "left" | "right", visible: true });
                 }
                 redrawTabList(container, manager);
-            });
+            }));
     }
 }
 
@@ -630,7 +630,7 @@ function handleTabDrag(
         });
     };
 
-    const onMouseUp = async () => {
+    const onMouseUp = observe(async () => {
         document.removeEventListener("mousemove", onMouseMove);
         document.removeEventListener("mouseup", onMouseUp);
 
@@ -680,7 +680,7 @@ function handleTabDrag(
             await manager.plugin.saveSettings();
             await manager.tabsFeature.applyLayout();
         }
-    };
+    });
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener("mouseup", onMouseUp);
 }

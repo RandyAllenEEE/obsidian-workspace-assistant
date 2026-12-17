@@ -1,5 +1,5 @@
 import { moduleToggle } from "./utils/settings/module-toggle";
-import { observe, settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
+import { handleChange, observe, settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
 import { App, Plugin, Setting } from "obsidian";
 import { AssistantSettings, normalizeSettings } from "./settings";
 import { FoldersManager } from "./folders/manager";
@@ -56,7 +56,7 @@ export default class AssistantPlugin extends Plugin {
             id: "toggle-attachment-folders",
             name: t("Toggle visibility of hidden folders"),
             callback: () => {
-                if (this.settings.myFolders.enabled) this.foldersManager.toggleFunctionality();
+                if (this.settings.myFolders.enabled) handleChange(() => this.foldersManager.toggleFunctionality());
             }
         });
 

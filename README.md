@@ -2,6 +2,10 @@
 
 An all-in-one assistant plugin that integrates multiple powerful Obsidian plugins into a unified, modular system. Workspace Assistant combines the functionality of popular plugins while adding improvements in architecture, internationalization, and user experience.
 
+## What's New in v3.0.0
+
+Search for Workspace Assistant options by localized label or English keyword in Obsidian 1.13 and later. Earlier versions retain the existing settings page. Module switches, sidebar behavior and device preferences use the same configuration as before.
+
 ## 🌟 Features
 
 Workspace Assistant provides **five independent modules**, each can be enabled or disabled separately:

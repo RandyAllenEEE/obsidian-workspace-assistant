@@ -1,3 +1,4 @@
+import { handleChange } from "../utils/settings/lifecycle";
 import { App, debounce, EventRef, setIcon } from "obsidian";
 import AssistantPlugin from "../main";
 import { MyFoldersSettings } from "../settings";
@@ -225,7 +226,7 @@ export class FoldersManager {
             this.settings.areFoldersHidden ? "eye" : "eye-off",
             this.settings.areFoldersHidden ? t('Show hidden folders') : t('Hide hidden folders again'),
             (evt: MouseEvent) => {
-                this.toggleFunctionality();
+                handleChange(() => this.toggleFunctionality());
             }
         );
 
