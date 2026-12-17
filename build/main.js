@@ -39,6 +39,29 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 
+// src/utils/settings/module-toggle.ts
+function moduleToggle(owner, current, feature, available = () => true) {
+  let revision = 0;
+  let applied = current().enabled;
+  let running = Promise.resolve();
+  return async (enabled) => {
+    const requested = ++revision;
+    current().enabled = enabled;
+    await owner.saveSettings();
+    const update = running.then(async () => {
+      if (owner.settingsWriter.isClosed() || !available() || requested !== revision || current().enabled !== enabled || applied === enabled)
+        return;
+      if (enabled)
+        await feature.onload();
+      else
+        feature.onunload();
+      applied = enabled;
+    });
+    running = update.catch(() => void 0);
+    return update;
+  };
+}
+
 // src/utils/settings/lifecycle.ts
 var import_obsidian = require("obsidian");
 
@@ -1248,28 +1271,35 @@ function field(root, path, optional) {
   return { keys, value: cursor };
 }
 var SettingsAccess = class {
-  constructor(current, save, immutable = false, optional = []) {
+  constructor(current, save, options = {}) {
     this.current = current;
     this.save = save;
-    this.immutable = immutable;
-    this.optional = optional;
+    this.options = options;
+  }
+  isClosed() {
+    var _a, _b, _c;
+    return (_c = (_b = (_a = this.options).isClosed) == null ? void 0 : _b.call(_a)) != null ? _c : false;
   }
   read(path) {
-    return field(this.current(), path, this.optional).value;
+    var _a;
+    return field(this.current(), path, (_a = this.options.optional) != null ? _a : []).value;
   }
   async write(path, value) {
+    var _a;
+    if (this.isClosed())
+      return;
     const original = this.current();
-    const { keys, value: before } = field(original, path, this.optional);
+    const { keys, value: before } = field(original, path, (_a = this.options.optional) != null ? _a : []);
     if (Object.is(before, value))
       return;
     if (before !== void 0 && typeof value !== typeof before || !["string", "number", "boolean"].includes(typeof value) || typeof value === "number" && !Number.isFinite(value)) {
       throw new Error("Invalid settings value");
     }
-    const next = this.immutable ? { ...original } : original;
+    const next = this.options.immutable ? { ...original } : original;
     let parent = next;
     for (const key of keys.slice(0, -1)) {
       const child = parent[key];
-      parent = this.immutable ? parent[key] = { ...child } : child;
+      parent = this.options.immutable ? parent[key] = { ...child } : child;
     }
     parent[keys[keys.length - 1]] = value;
     return this.save(next);
@@ -1280,12 +1310,19 @@ var SettingsAccess = class {
 function fieldsFor(rows2, settings) {
   return {
     field(def) {
+      let lastEdit = 0;
       const read = () => {
         const stored = settings.read(def.path);
         return def.fromStorage ? def.fromStorage(stored) : stored;
       };
       const change = async (input) => {
         var _a, _b;
+        const kind = def.control.type;
+        if (kind === "number" || kind === "slider") {
+          if (typeof input !== "number" || !Number.isFinite(input))
+            return;
+        } else if (typeof input !== (kind === "toggle" ? "boolean" : "string"))
+          return;
         if (def.validate && !def.validate(input))
           return;
         if (def.control.type === "dropdown" && !Object.prototype.hasOwnProperty.call(def.control.options, String(input)))
@@ -1293,14 +1330,16 @@ function fieldsFor(rows2, settings) {
         const value = def.toStorage ? def.toStorage(input) : input;
         if (Object.is(settings.read(def.path), value))
           return;
+        const edit = ++lastEdit;
         const saved = settings.write(def.path, value);
         try {
           (_a = def.refresh) == null ? void 0 : _a.call(def);
         } finally {
           await saved;
         }
-        if (Object.is(settings.read(def.path), value))
+        if (edit === lastEdit && !settings.isClosed() && Object.is(settings.read(def.path), value)) {
           await ((_b = def.onChanged) == null ? void 0 : _b.call(def, value));
+        }
       };
       rows2.field(def.name, def.desc, def.control, read, change, def.aliases, def.visible, def.path);
     }
@@ -1312,7 +1351,11 @@ function settingsOf(owner) {
     () => {
       var _a, _b;
       return (_b = (_a = owner.persistSettings) == null ? void 0 : _a.call(owner)) != null ? _b : owner.saveSettings();
-    }
+    },
+    { isClosed: () => {
+      var _a, _b;
+      return (_b = (_a = owner.settingsWriter) == null ? void 0 : _a.isClosed()) != null ? _b : false;
+    } }
   );
 }
 
@@ -4711,18 +4754,12 @@ function renderSidebarSettings(containerEl, manager, refresh) {
       var _a, _b, _c;
       return (_c = (_b = (_a = manager.plugin.settings.mySideBar) == null ? void 0 : _a.autoHide) == null ? void 0 : _b.enabled) != null ? _c : true;
     },
-    async (enabled) => {
-      if (!manager.plugin.settings.mySideBar.autoHide)
-        manager.plugin.settings.mySideBar.autoHide = { ...DEFAULT_MY_SIDEBAR_SETTINGS.autoHide };
-      manager.plugin.settings.mySideBar.autoHide.enabled = enabled;
-      await manager.plugin.saveSettings();
-      if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.autoHide.enabled !== enabled)
-        return;
-      if (enabled)
-        manager.autoHideFeature.onload();
-      else
-        manager.autoHideFeature.onunload();
-    },
+    moduleToggle(
+      manager.plugin,
+      () => manager.plugin.settings.mySideBar.autoHide,
+      manager.autoHideFeature,
+      () => manager.plugin.settings.mySideBar.enabled
+    ),
     (contentEl) => {
       renderAutoHideSettings(contentEl, manager);
     }
@@ -4735,18 +4772,12 @@ function renderSidebarSettings(containerEl, manager, refresh) {
       var _a, _b, _c;
       return (_c = (_b = (_a = manager.plugin.settings.mySideBar) == null ? void 0 : _a.ribbon) == null ? void 0 : _b.enabled) != null ? _c : true;
     },
-    async (enabled) => {
-      if (!manager.plugin.settings.mySideBar.ribbon)
-        manager.plugin.settings.mySideBar.ribbon = { ...DEFAULT_MY_SIDEBAR_SETTINGS.ribbon };
-      manager.plugin.settings.mySideBar.ribbon.enabled = enabled;
-      await manager.plugin.saveSettings();
-      if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.ribbon.enabled !== enabled)
-        return;
-      if (enabled)
-        await manager.ribbonFeature.onload();
-      else
-        manager.ribbonFeature.onunload();
-    },
+    moduleToggle(
+      manager.plugin,
+      () => manager.plugin.settings.mySideBar.ribbon,
+      manager.ribbonFeature,
+      () => manager.plugin.settings.mySideBar.enabled
+    ),
     (contentEl) => {
       renderRibbonSettings(contentEl, manager);
     }
@@ -4759,22 +4790,22 @@ function renderSidebarSettings(containerEl, manager, refresh) {
       var _a, _b, _c;
       return (_c = (_b = (_a = manager.plugin.settings.mySideBar) == null ? void 0 : _a.tabs) == null ? void 0 : _b.enabled) != null ? _c : true;
     },
-    async (enabled) => {
-      if (!manager.plugin.settings.mySideBar.tabs)
-        manager.plugin.settings.mySideBar.tabs = { ...DEFAULT_MY_SIDEBAR_SETTINGS.tabs };
-      manager.plugin.settings.mySideBar.tabs.enabled = enabled;
-      await manager.plugin.saveSettings();
-      if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.tabs.enabled !== enabled)
-        return;
-      if (enabled) {
-        await manager.tabsFeature.onload();
-        if (!manager.plugin.settingsWriter.isClosed() && manager.plugin.settings.mySideBar.tabs.enabled)
-          manager.contextualFeature.onload();
-      } else {
-        manager.contextualFeature.onunload();
-        manager.tabsFeature.onunload();
-      }
-    },
+    moduleToggle(
+      manager.plugin,
+      () => manager.plugin.settings.mySideBar.tabs,
+      {
+        async onload() {
+          await manager.tabsFeature.onload();
+          if (!manager.plugin.settingsWriter.isClosed() && manager.plugin.settings.mySideBar.enabled && manager.plugin.settings.mySideBar.tabs.enabled)
+            manager.contextualFeature.onload();
+        },
+        onunload() {
+          manager.contextualFeature.onunload();
+          manager.tabsFeature.onunload();
+        }
+      },
+      () => manager.plugin.settings.mySideBar.enabled
+    ),
     (contentEl) => {
       renderSidebarTabsSettings(contentEl, manager, refresh);
     }
@@ -5346,17 +5377,7 @@ var AssistantSettingsTab = class extends SearchableTab {
       containerEl,
       "My Folders",
       () => this.plugin.settings.myFolders.enabled,
-      async (value) => {
-        this.plugin.settings.myFolders.enabled = value;
-        await this.plugin.saveSettings();
-        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myFolders.enabled !== value)
-          return;
-        if (value) {
-          await this.plugin.foldersManager.onload();
-        } else {
-          this.plugin.foldersManager.onunload();
-        }
-      },
+      moduleToggle(this.plugin, () => this.plugin.settings.myFolders, this.plugin.foldersManager),
       (el) => {
         renderFoldersSettings(el, this.plugin.foldersManager);
       }
@@ -5365,17 +5386,7 @@ var AssistantSettingsTab = class extends SearchableTab {
       containerEl,
       "My Plugins",
       () => this.plugin.settings.myPlugins.enabled,
-      async (value) => {
-        this.plugin.settings.myPlugins.enabled = value;
-        await this.plugin.saveSettings();
-        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myPlugins.enabled !== value)
-          return;
-        if (value) {
-          await this.plugin.pluginsManager.onload();
-        } else {
-          this.plugin.pluginsManager.onunload();
-        }
-      },
+      moduleToggle(this.plugin, () => this.plugin.settings.myPlugins, this.plugin.pluginsManager),
       (el) => {
         renderPluginsSettings(el, this.plugin.pluginsManager, () => this.refreshSettings());
       }
@@ -5384,17 +5395,7 @@ var AssistantSettingsTab = class extends SearchableTab {
       containerEl,
       "My Status Bar",
       () => this.plugin.settings.myStatusBar.enabled,
-      async (value) => {
-        this.plugin.settings.myStatusBar.enabled = value;
-        await this.plugin.saveSettings();
-        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myStatusBar.enabled !== value)
-          return;
-        if (value) {
-          await this.plugin.statusBarManager.onload();
-        } else {
-          this.plugin.statusBarManager.onunload();
-        }
-      },
+      moduleToggle(this.plugin, () => this.plugin.settings.myStatusBar, this.plugin.statusBarManager),
       (el) => {
         if ("field" in el)
           el.custom(
@@ -5414,17 +5415,7 @@ var AssistantSettingsTab = class extends SearchableTab {
       containerEl,
       "My Snippets",
       () => this.plugin.settings.mySnippets.enabled,
-      async (value) => {
-        this.plugin.settings.mySnippets.enabled = value;
-        await this.plugin.saveSettings();
-        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.mySnippets.enabled !== value)
-          return;
-        if (value) {
-          await this.plugin.snippetsManager.onload();
-        } else {
-          this.plugin.snippetsManager.onunload();
-        }
-      },
+      moduleToggle(this.plugin, () => this.plugin.settings.mySnippets, this.plugin.snippetsManager),
       (el) => {
         renderSnippetsSettings(el, this.plugin.snippetsManager);
       }
@@ -5433,17 +5424,7 @@ var AssistantSettingsTab = class extends SearchableTab {
       containerEl,
       "My SideBar",
       () => this.plugin.settings.mySideBar.enabled,
-      async (value) => {
-        this.plugin.settings.mySideBar.enabled = value;
-        await this.plugin.saveSettings();
-        if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.mySideBar.enabled !== value)
-          return;
-        if (value) {
-          await this.plugin.sidebarManager.onload();
-        } else {
-          this.plugin.sidebarManager.onunload();
-        }
-      },
+      moduleToggle(this.plugin, () => this.plugin.settings.mySideBar, this.plugin.sidebarManager),
       (el) => {
         renderSidebarSettings(el, this.plugin.sidebarManager, () => this.refreshSettings());
       }

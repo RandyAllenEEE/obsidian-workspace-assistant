@@ -1,3 +1,4 @@
+import { moduleToggle } from "./utils/settings/module-toggle";
 import { observe, settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
 import { App, Plugin, Setting } from "obsidian";
 import { AssistantSettings, normalizeSettings } from "./settings";
@@ -129,16 +130,7 @@ class AssistantSettingsTab extends SearchableTab {
             containerEl,
             "My Folders",
             () => this.plugin.settings.myFolders.enabled,
-            async (value) => {
-                this.plugin.settings.myFolders.enabled = value;
-                await this.plugin.saveSettings();
-                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myFolders.enabled !== value) return;
-                if (value) {
-                    await this.plugin.foldersManager.onload();
-                } else {
-                    this.plugin.foldersManager.onunload();
-                }
-            },
+            moduleToggle(this.plugin, () => this.plugin.settings.myFolders, this.plugin.foldersManager),
             (el) => {
                 renderFoldersSettings(el, this.plugin.foldersManager);
             }
@@ -149,16 +141,7 @@ class AssistantSettingsTab extends SearchableTab {
             containerEl,
             "My Plugins",
             () => this.plugin.settings.myPlugins.enabled,
-            async (value) => {
-                this.plugin.settings.myPlugins.enabled = value;
-                await this.plugin.saveSettings();
-                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myPlugins.enabled !== value) return;
-                if (value) {
-                    await this.plugin.pluginsManager.onload();
-                } else {
-                    this.plugin.pluginsManager.onunload();
-                }
-            },
+            moduleToggle(this.plugin, () => this.plugin.settings.myPlugins, this.plugin.pluginsManager),
             (el) => {
                 renderPluginsSettings(el, this.plugin.pluginsManager, () => this.refreshSettings());
             }
@@ -169,16 +152,7 @@ class AssistantSettingsTab extends SearchableTab {
             containerEl,
             "My Status Bar",
             () => this.plugin.settings.myStatusBar.enabled,
-            async (value) => {
-                this.plugin.settings.myStatusBar.enabled = value;
-                await this.plugin.saveSettings();
-                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.myStatusBar.enabled !== value) return;
-                if (value) {
-                    await this.plugin.statusBarManager.onload();
-                } else {
-                    this.plugin.statusBarManager.onunload();
-                }
-            },
+            moduleToggle(this.plugin, () => this.plugin.settings.myStatusBar, this.plugin.statusBarManager),
             (el) => {
                 if ("field" in el)
                     el.custom(
@@ -200,16 +174,7 @@ class AssistantSettingsTab extends SearchableTab {
             containerEl,
             "My Snippets",
             () => this.plugin.settings.mySnippets.enabled,
-            async (value) => {
-                this.plugin.settings.mySnippets.enabled = value;
-                await this.plugin.saveSettings();
-                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.mySnippets.enabled !== value) return;
-                if (value) {
-                    await this.plugin.snippetsManager.onload();
-                } else {
-                    this.plugin.snippetsManager.onunload();
-                }
-            },
+            moduleToggle(this.plugin, () => this.plugin.settings.mySnippets, this.plugin.snippetsManager),
             (el) => {
                 renderSnippetsSettings(el, this.plugin.snippetsManager);
             }
@@ -220,16 +185,7 @@ class AssistantSettingsTab extends SearchableTab {
             containerEl,
             "My SideBar",
             () => this.plugin.settings.mySideBar.enabled,
-            async (value) => {
-                this.plugin.settings.mySideBar.enabled = value;
-                await this.plugin.saveSettings();
-                if (this.plugin.settingsWriter.isClosed() || this.plugin.settings.mySideBar.enabled !== value) return;
-                if (value) {
-                    await this.plugin.sidebarManager.onload();
-                } else {
-                    this.plugin.sidebarManager.onunload();
-                }
-            },
+            moduleToggle(this.plugin, () => this.plugin.settings.mySideBar, this.plugin.sidebarManager),
             (el) => {
                 renderSidebarSettings(el, this.plugin.sidebarManager, () => this.refreshSettings());
             }

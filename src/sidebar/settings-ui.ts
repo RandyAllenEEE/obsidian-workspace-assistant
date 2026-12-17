@@ -1,3 +1,4 @@
+import { moduleToggle } from "../utils/settings/module-toggle";
 import { observe, handleChange } from "../utils/settings/lifecycle";
 import { fieldsFor, settingsOf } from "../utils/settings/fields";
 import { rows, type Target } from "../setting-rows";
@@ -15,7 +16,6 @@ import { SidebarManager } from "./manager";
 import { t } from "../i18n/helpers";
 import { SidebarTabElement, SidebarBinding } from "../settings";
 import { RibbonElement } from "./types";
-import { DEFAULT_MY_SIDEBAR_SETTINGS } from "../settings";
 import { GroupModal } from "./group-modal";
 import { renderIconLike } from "../utils/icon";
 
@@ -26,15 +26,12 @@ export function renderSidebarSettings(containerEl: Target, manager: SidebarManag
         containerEl,
         "Auto Hide",
         () => manager.plugin.settings.mySideBar?.autoHide?.enabled ?? true,
-        async (enabled) => {
-            if (!manager.plugin.settings.mySideBar.autoHide)
-                manager.plugin.settings.mySideBar.autoHide = { ...DEFAULT_MY_SIDEBAR_SETTINGS.autoHide };
-            manager.plugin.settings.mySideBar.autoHide.enabled = enabled;
-            await manager.plugin.saveSettings();
-            if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.autoHide.enabled !== enabled) return;
-            if (enabled) manager.autoHideFeature.onload();
-            else manager.autoHideFeature.onunload();
-        },
+        moduleToggle(
+            manager.plugin,
+            () => manager.plugin.settings.mySideBar.autoHide,
+            manager.autoHideFeature,
+            () => manager.plugin.settings.mySideBar.enabled
+        ),
         (contentEl) => {
             renderAutoHideSettings(contentEl, manager);
         }
@@ -46,15 +43,12 @@ export function renderSidebarSettings(containerEl: Target, manager: SidebarManag
         containerEl,
         "Ribbon Buttons",
         () => manager.plugin.settings.mySideBar?.ribbon?.enabled ?? true,
-        async (enabled) => {
-            if (!manager.plugin.settings.mySideBar.ribbon)
-                manager.plugin.settings.mySideBar.ribbon = { ...DEFAULT_MY_SIDEBAR_SETTINGS.ribbon };
-            manager.plugin.settings.mySideBar.ribbon.enabled = enabled;
-            await manager.plugin.saveSettings();
-            if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.ribbon.enabled !== enabled) return;
-            if (enabled) await manager.ribbonFeature.onload();
-            else manager.ribbonFeature.onunload();
-        },
+        moduleToggle(
+            manager.plugin,
+            () => manager.plugin.settings.mySideBar.ribbon,
+            manager.ribbonFeature,
+            () => manager.plugin.settings.mySideBar.enabled
+        ),
         (contentEl) => {
             renderRibbonSettings(contentEl, manager);
         }
@@ -66,20 +60,22 @@ export function renderSidebarSettings(containerEl: Target, manager: SidebarManag
         containerEl,
         "Sidebar Tabs",
         () => manager.plugin.settings.mySideBar?.tabs?.enabled ?? true,
-        async (enabled) => {
-            if (!manager.plugin.settings.mySideBar.tabs)
-                manager.plugin.settings.mySideBar.tabs = { ...DEFAULT_MY_SIDEBAR_SETTINGS.tabs };
-            manager.plugin.settings.mySideBar.tabs.enabled = enabled;
-            await manager.plugin.saveSettings();
-            if (manager.plugin.settingsWriter.isClosed() || manager.plugin.settings.mySideBar.tabs.enabled !== enabled) return;
-            if (enabled) {
-                await manager.tabsFeature.onload();
-                if (!manager.plugin.settingsWriter.isClosed() && manager.plugin.settings.mySideBar.tabs.enabled) manager.contextualFeature.onload();
-            } else {
-                manager.contextualFeature.onunload();
-                manager.tabsFeature.onunload();
-            }
-        },
+        moduleToggle(
+            manager.plugin,
+            () => manager.plugin.settings.mySideBar.tabs,
+            {
+                async onload() {
+                    await manager.tabsFeature.onload();
+                    if (!manager.plugin.settingsWriter.isClosed() && manager.plugin.settings.mySideBar.enabled &&
+                        manager.plugin.settings.mySideBar.tabs.enabled) manager.contextualFeature.onload();
+                },
+                onunload() {
+                    manager.contextualFeature.onunload();
+                    manager.tabsFeature.onunload();
+                }
+            },
+            () => manager.plugin.settings.mySideBar.enabled
+        ),
         (contentEl) => {
             renderSidebarTabsSettings(contentEl, manager, refresh);
         }
