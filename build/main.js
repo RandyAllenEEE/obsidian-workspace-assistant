@@ -645,6 +645,8 @@ function settingsWriter(owner, snapshot, persist, clone) {
 function watchExit(owner, queue) {
   owner.registerEvent(
     owner.app.workspace.on("quit", (tasks) => {
+      if (!queue.hasPendingChanges())
+        return;
       tasks.addPromise(queue.flush().catch(reportApplyError));
     })
   );
