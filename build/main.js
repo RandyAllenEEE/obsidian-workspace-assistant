@@ -197,9 +197,36 @@ var en_default = {
   // General
   "Feature is disabled.": "Feature is disabled.",
   "Workspace Assistant Settings": "Workspace Assistant Settings",
-  // My Folders
-  "My Folders": "My Folders",
-  "Loading MyFolders module": "Loading MyFolders module",
+  // My Files
+  "My Files": "My Files",
+  "Loading Hide Folders": "Loading Hide Folders",
+  "Unloading Hide Folders": "Unloading Hide Folders",
+  "Recent files": "Recent files",
+  "Recently opened": "Recently opened",
+  "Recently edited": "Recently edited",
+  "Track recently opened files": "Track recently opened files",
+  "Track recently edited files": "Track recently edited files",
+  "The list switch appears when both histories are enabled.": "The list switch appears when both histories are enabled.",
+  "Maximum files per list": "Maximum files per list",
+  "Excluded file paths": "Excluded file paths",
+  "Excluded frontmatter tags": "Excluded frontmatter tags",
+  "One regular expression per line. Applies to both lists.": "One regular expression per line. Applies to both lists.",
+  "Exclude bookmarked files": "Exclude bookmarked files",
+  "Clear all recent files": "Clear all recent files",
+  "Removes both histories. Files in your vault are kept.": "Removes both histories. Files in your vault are kept.",
+  "Clear both lists": "Clear both lists",
+  "Enter a positive integer.": "Enter a positive integer.",
+  "Invalid exclusion pattern. The previous filters are still active.": "Invalid exclusion pattern. The previous filters are still active.",
+  "Could not save recent files. Check the history file.": "Could not save recent files. Check the history file.",
+  "Cannot read recent-files.json. History will only be kept in memory.": "Cannot read recent-files.json. History will only be kept in memory.",
+  "Recent files view unavailable. Disable the standalone Recent Files plugin and restart.": "Recent files view unavailable. Disable the standalone Recent Files plugin and restart.",
+  "Open recent files": "Open recent files",
+  "Clear current list": "Clear current list",
+  "Remove from list": "Remove from list",
+  "No recently opened files": "No recently opened files",
+  "No recently edited files": "No recently edited files",
+  "File no longer exists.": "File no longer exists.",
+  "Open in new tab": "Open in new tab",
   "Toggle visibility of hidden folders": "Toggle visibility of hidden folders",
   "Show hidden folders": "Show hidden folders",
   "Hide hidden folders again": "Hide hidden folders again",
@@ -396,8 +423,36 @@ var zh_default = {
   // General
   "Feature is disabled.": "\u529F\u80FD\u5DF2\u7981\u7528\u3002",
   "Workspace Assistant Settings": "Workspace Assistant \u8BBE\u7F6E",
-  // My Folders
-  "My Folders": "\u6211\u7684\u6587\u4EF6\u5939",
+  // My Files
+  "My Files": "\u6211\u7684\u6587\u4EF6",
+  "Loading Hide Folders": "\u6B63\u5728\u52A0\u8F7D\u9690\u85CF\u6587\u4EF6\u5939",
+  "Unloading Hide Folders": "\u6B63\u5728\u5378\u8F7D\u9690\u85CF\u6587\u4EF6\u5939",
+  "Recent files": "\u6700\u8FD1\u6587\u4EF6",
+  "Recently opened": "\u6700\u8FD1\u6253\u5F00",
+  "Recently edited": "\u6700\u8FD1\u7F16\u8F91",
+  "Track recently opened files": "\u8BB0\u5F55\u6700\u8FD1\u6253\u5F00",
+  "Track recently edited files": "\u8BB0\u5F55\u6700\u8FD1\u7F16\u8F91",
+  "The list switch appears when both histories are enabled.": "\u4E24\u79CD\u8BB0\u5F55\u90FD\u5F00\u542F\u65F6\uFF0C\u5728\u6700\u8FD1\u6587\u4EF6\u89C6\u56FE\u4E2D\u663E\u793A\u5207\u6362\u6309\u94AE\u3002",
+  "Maximum files per list": "\u6BCF\u4E2A\u5217\u8868\u7684\u6700\u5927\u8BB0\u5F55\u6570\u91CF",
+  "Excluded file paths": "\u6392\u9664\u6587\u4EF6\u8DEF\u5F84",
+  "Excluded frontmatter tags": "\u6392\u9664\u7B14\u8BB0\u5C5E\u6027\u4E2D\u7684\u6807\u7B7E",
+  "One regular expression per line. Applies to both lists.": "\u6BCF\u884C\u4E00\u4E2A\u6B63\u5219\u8868\u8FBE\u5F0F\uFF0C\u540C\u65F6\u5E94\u7528\u4E8E\u4E24\u4E2A\u5217\u8868\u3002",
+  "Exclude bookmarked files": "\u6392\u9664\u5DF2\u6DFB\u52A0\u4E66\u7B7E\u7684\u6587\u4EF6",
+  "Clear all recent files": "\u6E05\u7A7A\u5386\u53F2\u8BB0\u5F55",
+  "Removes both histories. Files in your vault are kept.": "\u6E05\u7A7A\u6700\u8FD1\u6253\u5F00\u548C\u6700\u8FD1\u7F16\u8F91\u7684\u8BB0\u5F55\uFF0C\u4FDD\u7559\u5E93\u4E2D\u7684\u6587\u4EF6\u3002",
+  "Clear both lists": "\u6E05\u7A7A\u4E24\u4E2A\u5217\u8868",
+  "Enter a positive integer.": "\u8BF7\u8F93\u5165\u6B63\u6574\u6570\u3002",
+  "Invalid exclusion pattern. The previous filters are still active.": "\u6392\u9664\u89C4\u5219\u4E0D\u662F\u6709\u6548\u7684\u6B63\u5219\u8868\u8FBE\u5F0F\uFF0C\u5DF2\u4FDD\u7559\u539F\u6709\u89C4\u5219\u3002",
+  "Could not save recent files. Check the history file.": "\u6700\u8FD1\u6587\u4EF6\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u5386\u53F2\u6587\u4EF6\u3002",
+  "Cannot read recent-files.json. History will only be kept in memory.": "\u65E0\u6CD5\u8BFB\u53D6 recent-files.json\uFF0C\u672C\u6B21\u8FD0\u884C\u7684\u8BB0\u5F55\u5C06\u4EC5\u4FDD\u5B58\u5728\u5185\u5B58\u4E2D\u3002",
+  "Recent files view unavailable. Disable the standalone Recent Files plugin and restart.": "\u6700\u8FD1\u6587\u4EF6\u89C6\u56FE\u6CE8\u518C\u5931\u8D25\uFF0C\u8BF7\u505C\u7528\u72EC\u7ACB\u7684 Recent Files \u63D2\u4EF6\u5E76\u91CD\u542F\u3002",
+  "Open recent files": "\u6253\u5F00\u6700\u8FD1\u6587\u4EF6\u89C6\u56FE",
+  "Clear current list": "\u6E05\u7A7A\u5F53\u524D\u5217\u8868",
+  "Remove from list": "\u4ECE\u5217\u8868\u79FB\u9664",
+  "No recently opened files": "\u6682\u65E0\u6700\u8FD1\u6253\u5F00\u7684\u6587\u4EF6",
+  "No recently edited files": "\u6682\u65E0\u6700\u8FD1\u7F16\u8F91\u7684\u6587\u4EF6",
+  "File no longer exists.": "\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728\u3002",
+  "Open in new tab": "\u5728\u65B0\u6807\u7B7E\u9875\u4E2D\u6253\u5F00",
   "Toggle visibility of hidden folders": "\u5207\u6362\u9690\u85CF\u6587\u4EF6\u5939\u7684\u53EF\u89C1\u6027",
   "Show hidden folders": "\u663E\u793A\u9690\u85CF\u6587\u4EF6\u5939",
   "Hide hidden folders again": "\u518D\u6B21\u9690\u85CF\u6587\u4EF6\u5939",
@@ -656,7 +711,59 @@ function observe(action) {
 }
 
 // src/main.ts
-var import_obsidian19 = require("obsidian");
+var import_obsidian23 = require("obsidian");
+
+// src/files/types.ts
+var RECENT_VIEW = "recent-files";
+function recentEnabled(files) {
+  const recent = files.recentFiles;
+  return files.enabled && recent.enabled && (recent.trackOpened || recent.trackEdited);
+}
+function createDefaultFilesSettings() {
+  return {
+    enabled: true,
+    hideFolders: {
+      enabled: true,
+      areFoldersHidden: true,
+      matchCaseInsensitive: true,
+      addHiddenFoldersToObsidianIgnoreList: false,
+      hideBottomStatusBarIndicatorText: false,
+      enableCompatQuickExplorer: false,
+      attachmentFolderNames: ["attachments"]
+    },
+    recentFiles: {
+      enabled: true,
+      trackOpened: true,
+      trackEdited: true,
+      maxLength: 50,
+      omittedPaths: [],
+      omittedTags: [],
+      omitBookmarks: false
+    }
+  };
+}
+function normalizeFilesSettings(input) {
+  var _a;
+  const files = createDefaultFilesSettings();
+  if (typeof (input == null ? void 0 : input.enabled) === "boolean")
+    files.enabled = input.enabled;
+  for (const key of ["hideFolders", "recentFiles"]) {
+    const target = files[key];
+    const saved = { ...input == null ? void 0 : input[key] };
+    for (const [name, fallback] of Object.entries(target)) {
+      const value = saved[name];
+      if (Array.isArray(fallback) && Array.isArray(value)) {
+        Object.assign(target, { [name]: value.filter((v) => typeof v === "string") });
+      } else if (typeof fallback === "boolean" && typeof value === "boolean") {
+        Object.assign(target, { [name]: value });
+      }
+    }
+  }
+  const limit = (_a = input == null ? void 0 : input.recentFiles) == null ? void 0 : _a.maxLength;
+  if (typeof limit === "number" && Number.isSafeInteger(limit) && limit > 0)
+    files.recentFiles.maxLength = limit;
+  return files;
+}
 
 // src/settings.ts
 var LoadingMethod = /* @__PURE__ */ ((LoadingMethod2) => {
@@ -721,17 +828,6 @@ function normalizePluginSettings(input) {
   if (!isRecord(input))
     return null;
   return isLoadingMethod(input.startupType) ? { startupType: input.startupType } : null;
-}
-function createDefaultFoldersSettings() {
-  return {
-    enabled: true,
-    areFoldersHidden: true,
-    matchCaseInsensitive: true,
-    addHiddenFoldersToObsidianIgnoreList: false,
-    hideBottomStatusBarIndicatorText: false,
-    enableCompatQuickExplorer: false,
-    attachmentFolderNames: ["attachments"]
-  };
 }
 function createDefaultDeviceSettings() {
   return {
@@ -803,13 +899,13 @@ function createDefaultSideBarSettings() {
 function createDefaultSettings() {
   return {
     myPlugins: createDefaultPluginsSettings(),
-    myFolders: createDefaultFoldersSettings(),
+    myFiles: createDefaultFilesSettings(),
     mySideBar: createDefaultSideBarSettings(),
     myStatusBar: createDefaultStatusBarSettings(),
     mySnippets: createDefaultSnippetsSettings()
   };
 }
-var DEFAULT_MY_FOLDERS_SETTINGS = createDefaultFoldersSettings();
+var DEFAULT_MY_FILES_SETTINGS = createDefaultFilesSettings();
 var DEFAULT_DEVICE_SETTINGS = createDefaultDeviceSettings();
 var DEFAULT_MY_PLUGINS_SETTINGS = createDefaultPluginsSettings();
 var DEFAULT_STATUS_BAR_SETTINGS = createDefaultStatusBarSettings();
@@ -849,15 +945,11 @@ function normalizeDeviceSettings(input) {
 function normalizeSettings(loadedData) {
   const data = isRecord(loadedData) ? migrateSettingsData(deepClone(loadedData)) : {};
   const settings = createDefaultSettings();
-  const myFolders = recordOrEmpty(data.myFolders);
   const myPlugins = recordOrEmpty(data.myPlugins);
   const myStatusBar = recordOrEmpty(data.myStatusBar);
   const mySnippets = recordOrEmpty(data.mySnippets);
   const mySideBar = recordOrEmpty(data.mySideBar);
-  settings.myFolders = Object.assign(settings.myFolders, myFolders);
-  if (!Array.isArray(settings.myFolders.attachmentFolderNames)) {
-    settings.myFolders.attachmentFolderNames = createDefaultFoldersSettings().attachmentFolderNames;
-  }
+  settings.myFiles = normalizeFilesSettings(data.myFiles);
   settings.myPlugins = Object.assign(settings.myPlugins, myPlugins);
   settings.myPlugins.desktop = normalizeDeviceSettings(myPlugins.desktop);
   if (isRecord(myPlugins.mobile)) {
@@ -881,10 +973,10 @@ function normalizeSettings(loadedData) {
   return settings;
 }
 
-// src/folders/manager.ts
+// src/files/features/hide-folders/manager.ts
 var import_obsidian2 = require("obsidian");
 
-// src/folders/compat.ts
+// src/files/features/hide-folders/compat.ts
 function getFolderNameWithoutPrefix(folderName) {
   if (folderName.toLowerCase().startsWith("endswith::")) {
     return folderName.substring("endsWith::".length).trim();
@@ -904,9 +996,9 @@ var CompatQuickExplorer = {
       return `.is-qe-folder[data-file-path$="/${folderName.trim()}"${pluginSettings.matchCaseInsensitive ? " i" : ""}], .is-qe-folder[data-file-path="${folderName.trim()}"${pluginSettings.matchCaseInsensitive ? " i" : ""}]`;
     }
   },
-  shouldMutationRecordTriggerFolderReProcessing: (record) => {
+  shouldMutationRecordTriggerFolderReProcessing: (record2) => {
     var _a, _b;
-    for (const addedNode of record.addedNodes) {
+    for (const addedNode of record2.addedNodes) {
       if (!addedNode.tagName)
         continue;
       if (addedNode.classList.contains("qe-popup-menu")) {
@@ -918,7 +1010,7 @@ var CompatQuickExplorer = {
         return true;
       }
     }
-    if ((_b = (_a = record.target) == null ? void 0 : _a.parentElement) == null ? void 0 : _b.classList.contains("is-qe-folder")) {
+    if ((_b = (_a = record2.target) == null ? void 0 : _a.parentElement) == null ? void 0 : _b.classList.contains("is-qe-folder")) {
       return true;
     }
     return false;
@@ -1000,12 +1092,12 @@ var LifecycleScope = class {
   }
 };
 
-// src/folders/manager.ts
+// src/files/features/hide-folders/manager.ts
 var HIDDEN_FOLDER_CLASS = "obsidian-hide-folders--hidden";
 function escapeCssAttributeValue(value) {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r/g, "\\D ").replace(/\n/g, "\\A ").replace(/\f/g, "\\C ");
 }
-var FoldersManager = class {
+var HideFoldersFeature = class {
   constructor(app, plugin) {
     this.ribbonIconButton = null;
     this.statusBarItem = null;
@@ -1058,7 +1150,7 @@ var FoldersManager = class {
     this.plugin = plugin;
   }
   get settings() {
-    return this.plugin.settings.myFolders;
+    return this.plugin.settings.myFiles.hideFolders;
   }
   getQuerySelectorStringForFolderName(folderName) {
     const rawFolderName = folderName.trim();
@@ -1176,7 +1268,7 @@ var FoldersManager = class {
       return;
     this.isLoaded = true;
     this.scope.reset();
-    console.log(t("Loading MyFolders module"));
+    console.log(t("Loading Hide Folders"));
     const loadToken = this.scope.token();
     this.ribbonIconButton = this.plugin.addRibbonIcon(
       this.settings.areFoldersHidden ? "eye" : "eye-off",
@@ -1196,14 +1288,14 @@ var FoldersManager = class {
         "nav-folder",
         "nav-files-container"
       ];
-      const shouldTriggerProcessFolders = mutationRecord.some((record) => {
+      const shouldTriggerProcessFolders = mutationRecord.some((record2) => {
         var _a, _b;
         if (feClasses.some((c) => {
           var _a2, _b2;
-          return (_b2 = (_a2 = record.target) == null ? void 0 : _a2.parentElement) == null ? void 0 : _b2.classList.contains(c);
+          return (_b2 = (_a2 = record2.target) == null ? void 0 : _a2.parentElement) == null ? void 0 : _b2.classList.contains(c);
         }))
           return true;
-        if (this.settings.enableCompatQuickExplorer && ((_b = (_a = CompatQuickExplorer).shouldMutationRecordTriggerFolderReProcessing) == null ? void 0 : _b.call(_a, record)))
+        if (this.settings.enableCompatQuickExplorer && ((_b = (_a = CompatQuickExplorer).shouldMutationRecordTriggerFolderReProcessing) == null ? void 0 : _b.call(_a, record2)))
           return true;
         return false;
       });
@@ -1256,7 +1348,9 @@ var FoldersManager = class {
   }
   onunload() {
     var _a, _b;
-    console.log(t("Unloading MyFolders module"));
+    if (!this.isLoaded)
+      return;
+    console.log(t("Unloading Hide Folders"));
     this.isLoaded = false;
     this.scope.dispose();
     this.renameEventRef = null;
@@ -1266,6 +1360,548 @@ var FoldersManager = class {
     this.ribbonIconButton = null;
     (_b = this.statusBarItem) == null ? void 0 : _b.remove();
     this.statusBarItem = null;
+  }
+};
+
+// src/files/features/recent-files/manager.ts
+var import_obsidian5 = require("obsidian");
+
+// src/files/features/recent-files/filter.ts
+function isBookmarked(app, path) {
+  var _a, _b;
+  const internal = app.internalPlugins;
+  const contains = (items) => Array.isArray(items) && items.some((item) => (item == null ? void 0 : item.path) === path || contains(item == null ? void 0 : item.items));
+  try {
+    return contains((_b = (_a = internal == null ? void 0 : internal.getEnabledPluginById) == null ? void 0 : _a.call(internal, "bookmarks")) == null ? void 0 : _b.items);
+  } catch (e) {
+    return false;
+  }
+}
+function createFilter(app, settings) {
+  const compile = (patterns) => patterns.filter(Boolean).map((pattern) => new RegExp(pattern));
+  const paths = compile(settings.omittedPaths);
+  const tags = compile(settings.omittedTags);
+  return (file) => {
+    var _a, _b;
+    if (paths.some((re) => re.test(file.path)))
+      return false;
+    if (tags.length) {
+      const raw = (_b = (_a = app.metadataCache.getFileCache(file)) == null ? void 0 : _a.frontmatter) == null ? void 0 : _b.tags;
+      const values = Array.isArray(raw) ? raw : [raw];
+      if (values.some((value) => typeof value === "string" && tags.some((re) => re.test(value))))
+        return false;
+    }
+    return !settings.omitBookmarks || !isBookmarked(app, file.path);
+  };
+}
+
+// src/files/features/recent-files/history.ts
+function emptyHistory() {
+  return { opened: [], edited: [], activeList: "edited" };
+}
+function parseHistory(text) {
+  const data = JSON.parse(text);
+  const paths = (list) => Array.isArray(list) && list.every((p) => typeof p === "string" && p.length > 0);
+  if (!paths(data == null ? void 0 : data.opened) || !paths(data == null ? void 0 : data.edited) || !["opened", "edited"].includes(data.activeList)) {
+    throw new Error("Invalid recent files history");
+  }
+  return { opened: data.opened, edited: data.edited, activeList: data.activeList };
+}
+function record(history, list, path, limit) {
+  const entries = history[list];
+  if (entries[0] === path)
+    return false;
+  const index = entries.indexOf(path);
+  if (index >= 0)
+    entries.splice(index, 1);
+  entries.unshift(path);
+  if (entries.length > limit)
+    entries.length = limit;
+  return true;
+}
+function remap(history, oldPath, destination) {
+  return transform(history, (path) => {
+    if (path !== oldPath && !path.startsWith(oldPath + "/"))
+      return path;
+    return destination && destination + path.slice(oldPath.length);
+  });
+}
+function transform(history, map, limit = Infinity) {
+  let changed = false;
+  for (const list of ["opened", "edited"]) {
+    const next = /* @__PURE__ */ new Set();
+    for (const path of history[list]) {
+      const value = map(path);
+      if (value)
+        next.add(value);
+      if (next.size === limit)
+        break;
+    }
+    const paths = Array.from(next);
+    if (paths.length !== history[list].length || paths.some((p, i) => p !== history[list][i])) {
+      history[list] = paths;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+// src/files/features/recent-files/storage.ts
+var import_obsidian3 = require("obsidian");
+var RecentStore = class {
+  constructor(owner) {
+    this.owner = owner;
+    this.data = emptyHistory();
+    this.writable = false;
+    this.queue = new SaveQueue(
+      () => this.data,
+      (data) => this.persist(data),
+      () => {
+        new import_obsidian3.Notice(t("Could not save recent files. Check the history file."));
+      }
+    );
+    watchExit(owner, this.queue);
+  }
+  get path() {
+    const { app, manifest } = this.owner;
+    const dir = manifest.dir || `${app.vault.configDir}/plugins/${manifest.id}`;
+    return (0, import_obsidian3.normalizePath)(`${dir}/recent-files.json`);
+  }
+  async load() {
+    const { adapter } = this.owner.app.vault;
+    try {
+      if (await adapter.exists(this.path))
+        this.data = parseHistory(await adapter.read(this.path));
+      this.writable = true;
+    } catch (e) {
+      new import_obsidian3.Notice(t("Cannot read recent-files.json. History will only be kept in memory."));
+    }
+  }
+  async persist(data) {
+    const { adapter } = this.owner.app.vault;
+    const text = JSON.stringify(data, null, 2) + "\n";
+    if (await adapter.exists(this.path)) {
+      await adapter.process(this.path, (current) => {
+        parseHistory(current);
+        return text;
+      });
+    } else {
+      await adapter.write(this.path, text);
+    }
+  }
+  save() {
+    if (this.writable && !this.queue.isClosed())
+      void this.queue.request(180).catch(() => {
+      });
+  }
+  stop() {
+    return this.queue.stop();
+  }
+};
+
+// src/files/features/recent-files/view.ts
+var import_obsidian4 = require("obsidian");
+var RecentFilesView = class extends import_obsidian4.ItemView {
+  constructor(leaf, recent) {
+    super(leaf);
+    this.recent = recent;
+    this.rows = /* @__PURE__ */ new Map();
+    this.icon = "clock";
+  }
+  getViewType() {
+    return RECENT_VIEW;
+  }
+  getDisplayText() {
+    return t("Recent files");
+  }
+  getIcon() {
+    return "clock";
+  }
+  async onOpen() {
+    this.contentEl.addClass("wa-recent");
+    this.render();
+  }
+  async onClose() {
+    this.rows.clear();
+    this.contentEl.empty();
+    this.listEl = void 0;
+  }
+  onPaneMenu(menu, source) {
+    this.addClear(menu, this.recent.list);
+    super.onPaneMenu(menu, source);
+  }
+  addClear(menu, list) {
+    menu.addItem((item) => item.setIcon("list-x").setTitle(t("Clear current list")).onClick(() => {
+      this.recent.clear(list);
+    }));
+  }
+  render() {
+    var _a, _b;
+    const { contentEl, recent } = this;
+    const list = recent.list;
+    const scroll = this.lastList === list ? (_b = (_a = this.listEl) == null ? void 0 : _a.scrollTop) != null ? _b : 0 : 0;
+    this.lastList = list;
+    this.rows.clear();
+    contentEl.empty();
+    if (!recent.available)
+      return;
+    if (recent.settings.trackOpened && recent.settings.trackEdited) {
+      const buttons = contentEl.createDiv({ cls: "wa-recent-switch" });
+      buttons.setAttribute("role", "group");
+      buttons.setAttribute("aria-label", t("Recent files"));
+      for (const id of ["opened", "edited"]) {
+        const button = buttons.createEl("button", {
+          text: t(id === "opened" ? "Recently opened" : "Recently edited")
+        });
+        button.type = "button";
+        button.dataset.list = id;
+        button.setAttribute("aria-pressed", String(id === list));
+        button.onclick = () => {
+          var _a2;
+          recent.select(id);
+          (_a2 = contentEl.querySelector('[aria-pressed="true"]')) == null ? void 0 : _a2.focus({ preventScroll: true });
+        };
+      }
+    }
+    const body = this.listEl = contentEl.createDiv({ cls: "wa-recent-list" });
+    for (const path of recent.data[list]) {
+      const file = recent.file(path);
+      if (file)
+        this.renderRow(body, list, file);
+    }
+    if (!this.rows.size) {
+      body.createDiv({ cls: "wa-recent-empty", text: t(list === "opened" ? "No recently opened files" : "No recently edited files") });
+    }
+    body.scrollTop = scroll;
+    this.highlight();
+  }
+  highlight() {
+    var _a;
+    const path = (_a = this.app.workspace.getActiveFile()) == null ? void 0 : _a.path;
+    this.rows.forEach((el, key) => el.toggleClass("is-active", key === path));
+  }
+  renderRow(body, list, file) {
+    const { path } = file;
+    const row = body.createDiv({ cls: "tree-item nav-file wa-recent-row" });
+    const title = row.createDiv({ cls: "tree-item-self nav-file-title is-clickable" });
+    this.rows.set(path, title);
+    const open = (event, tab = false) => handleChange(async () => {
+      const target = this.recent.file(path);
+      if (!target) {
+        this.recent.remove(path, list);
+        new import_obsidian4.Notice(t("File no longer exists."));
+        return;
+      }
+      await this.app.workspace.getLeaf(tab ? "tab" : import_obsidian4.Keymap.isModEvent(event)).openFile(target);
+    });
+    title.tabIndex = 0;
+    title.setAttribute("role", "link");
+    title.createDiv({ cls: "tree-item-inner nav-file-title-content", text: file.basename });
+    if (file.extension && file.extension !== "md")
+      title.createDiv({ cls: "nav-file-tag", text: file.extension });
+    (0, import_obsidian4.setTooltip)(title, path);
+    title.onclick = (event) => {
+      if (event.button === 0)
+        open(event);
+    };
+    title.onkeydown = (event) => {
+      if (event.key === "Enter")
+        open(event);
+    };
+    title.onmousedown = (event) => {
+      if (event.button !== 1)
+        return;
+      event.preventDefault();
+      open(event, true);
+    };
+    title.onmouseenter = (event) => this.app.workspace.trigger("hover-link", {
+      event,
+      source: RECENT_VIEW,
+      hoverParent: this.leaf,
+      targetEl: title,
+      linktext: path
+    });
+    title.oncontextmenu = (event) => {
+      event.preventDefault();
+      const menu = new import_obsidian4.Menu();
+      menu.addItem((item) => item.setTitle(t("Open in new tab")).setIcon("file-plus").onClick(() => open(event, true)));
+      this.app.workspace.trigger("file-menu", menu, file, "link-context-menu");
+      menu.addSeparator();
+      menu.addItem((item) => item.setTitle(t("Remove from list")).setIcon("x").onClick(() => this.recent.remove(path, list)));
+      this.addClear(menu, list);
+      menu.showAtMouseEvent(event);
+    };
+    const drag = this.app.dragManager;
+    if (typeof (drag == null ? void 0 : drag.dragFile) === "function" && typeof drag.onDragStart === "function") {
+      title.draggable = true;
+      title.ondragstart = (event) => {
+        try {
+          drag.onDragStart(event, drag.dragFile(event, file));
+        } catch (e) {
+          event.preventDefault();
+        }
+      };
+    }
+    const remove = row.createEl("button", { cls: "clickable-icon wa-recent-remove" });
+    remove.type = "button";
+    remove.setAttribute("aria-label", t("Remove from list"));
+    (0, import_obsidian4.setIcon)(remove, "x");
+    remove.onclick = () => this.recent.remove(path, list);
+  }
+};
+
+// src/files/features/recent-files/manager.ts
+var RecentFilesManager = class {
+  constructor(plugin) {
+    this.plugin = plugin;
+    this.scope = new LifecycleScope();
+    this.include = () => true;
+    this.running = false;
+    this.disposed = false;
+    this.registered = false;
+    this.renamePending = false;
+    this.store = new RecentStore(plugin);
+  }
+  get settings() {
+    return this.plugin.settings.myFiles.recentFiles;
+  }
+  get available() {
+    return this.registered && !this.disposed && recentEnabled(this.plugin.settings.myFiles);
+  }
+  get data() {
+    return this.store.data;
+  }
+  get list() {
+    if (!this.settings.trackOpened)
+      return "edited";
+    if (!this.settings.trackEdited)
+      return "opened";
+    return this.data.activeList;
+  }
+  async initialize() {
+    var _a, _b;
+    const { workspace } = this.plugin.app;
+    try {
+      this.plugin.registerView(RECENT_VIEW, (leaf) => new RecentFilesView(leaf, this));
+    } catch (e) {
+      new import_obsidian5.Notice(t("Recent files view unavailable. Disable the standalone Recent Files plugin and restart."));
+      return;
+    }
+    this.registered = true;
+    (_b = (_a = this.plugin).registerHoverLinkSource) == null ? void 0 : _b.call(_a, RECENT_VIEW, { display: t("Recent files"), defaultMod: true });
+    this.plugin.addCommand({
+      id: "recent-files-open",
+      name: t("Open recent files"),
+      checkCallback: (checking) => {
+        if (!this.available)
+          return false;
+        if (!checking)
+          handleChange(() => this.reveal());
+        return true;
+      }
+    });
+    await this.store.load();
+    workspace.onLayoutReady(() => {
+      if (this.disposed)
+        return;
+      if (this.available)
+        this.prune({ dropMissing: true });
+      else
+        workspace.detachLeavesOfType(RECENT_VIEW);
+    });
+  }
+  async reveal() {
+    const { workspace } = this.plugin.app;
+    let leaf = workspace.getLeavesOfType(RECENT_VIEW)[0];
+    if (!leaf) {
+      const master = this.plugin.sidebarManager.getMasterFor(RECENT_VIEW);
+      if (master) {
+        await workspace.revealLeaf(master);
+        await this.plugin.sidebarManager.contextualFeature.checkActiveBindingValidity();
+        return;
+      }
+      const target = workspace.getLeftLeaf(false);
+      if (!target)
+        return;
+      await target.setViewState({ type: RECENT_VIEW });
+      leaf = target;
+    }
+    await workspace.revealLeaf(leaf);
+  }
+  onload() {
+    this.syncFeatures();
+  }
+  syncFeatures() {
+    if (this.disposed)
+      return;
+    if (!this.available) {
+      this.onunload();
+      return;
+    }
+    const wasRunning = this.running;
+    const { workspace, vault, metadataCache } = this.plugin.app;
+    this.scope.reset();
+    this.running = true;
+    this.updateFilter();
+    this.scope.event(workspace, workspace.on("file-open", (file) => {
+      if (file && this.settings.trackOpened)
+        this.track("opened", file);
+      this.refreshViews(true);
+    }));
+    if (this.settings.trackEdited) {
+      this.scope.event(workspace, workspace.on("quick-preview", (file) => {
+        if (this.settings.trackEdited)
+          this.track("edited", file);
+      }));
+    }
+    this.scope.event(vault, vault.on("rename", (file, oldPath) => {
+      const moved = remap(this.data, oldPath, file.path);
+      if (moved)
+        this.store.save();
+      if (this.renamePending || !moved && !this.hasPath(file.path))
+        return;
+      this.renamePending = true;
+      queueMicrotask(() => {
+        this.renamePending = false;
+        if (!this.disposed)
+          this.prune();
+      });
+    }));
+    this.scope.event(vault, vault.on("delete", (file) => {
+      if (remap(this.data, file.path))
+        this.changed();
+    }));
+    if (this.settings.omittedTags.length) {
+      this.scope.event(metadataCache, metadataCache.on("changed", (file) => {
+        if (this.hasPath(file.path))
+          this.prune();
+      }));
+    }
+    this.prune({ dropMissing: true });
+    if (!wasRunning && workspace.layoutReady)
+      this.refreshLayout();
+  }
+  updateFilter() {
+    try {
+      this.include = createFilter(this.plugin.app, this.settings);
+    } catch (e) {
+      new import_obsidian5.Notice(t("Invalid exclusion pattern. The previous filters are still active."));
+    }
+  }
+  track(list, file) {
+    if (!this.available || !(file instanceof import_obsidian5.TFile))
+      return;
+    if (this.data[list][0] === file.path)
+      return;
+    if (this.include(file) && record(this.data, list, file.path, this.settings.maxLength))
+      this.changed();
+  }
+  file(path) {
+    const file = this.plugin.app.vault.getAbstractFileByPath(path);
+    return file instanceof import_obsidian5.TFile ? file : null;
+  }
+  hasPath(path) {
+    return this.data.opened.includes(path) || this.data.edited.includes(path);
+  }
+  prune({ dropMissing = false } = {}) {
+    if (!this.running || !this.plugin.app.workspace.layoutReady)
+      return;
+    const changed = transform(this.data, (path) => {
+      const file = this.file(path);
+      if (!file)
+        return dropMissing ? void 0 : path;
+      return this.include(file) ? path : void 0;
+    }, this.settings.maxLength);
+    if (changed)
+      this.store.save();
+    this.refreshViews();
+  }
+  select(list) {
+    if (!this.settings.trackEdited || !this.settings.trackOpened || list === this.data.activeList)
+      return;
+    this.data.activeList = list;
+    this.changed();
+  }
+  remove(path, list = this.list) {
+    const index = this.data[list].indexOf(path);
+    if (index < 0)
+      return;
+    this.data[list].splice(index, 1);
+    this.changed();
+  }
+  clear(list) {
+    if (!list || list === "opened")
+      this.data.opened = [];
+    if (!list || list === "edited")
+      this.data.edited = [];
+    this.changed();
+  }
+  changed() {
+    this.store.save();
+    this.refreshViews();
+  }
+  refreshViews(highlightOnly = false) {
+    for (const leaf of this.plugin.app.workspace.getLeavesOfType(RECENT_VIEW)) {
+      if (!(leaf.view instanceof RecentFilesView))
+        continue;
+      if (highlightOnly)
+        leaf.view.highlight();
+      else
+        leaf.view.render();
+    }
+  }
+  refreshLayout() {
+    handleChange(async () => {
+      await this.plugin.sidebarManager.refreshView(RECENT_VIEW);
+      if (!this.disposed && this.registered && !this.available) {
+        this.plugin.app.workspace.detachLeavesOfType(RECENT_VIEW);
+      }
+    });
+  }
+  onunload() {
+    if (!this.running)
+      return;
+    this.running = false;
+    this.scope.dispose();
+    this.refreshLayout();
+  }
+  dispose() {
+    this.disposed = true;
+    this.running = false;
+    this.scope.dispose();
+    void this.store.stop().catch(() => {
+    });
+  }
+};
+
+// src/files/manager.ts
+var FilesManager = class {
+  constructor(app, plugin) {
+    this.plugin = plugin;
+    this.hideFolders = new HideFoldersFeature(app, plugin);
+    this.recentFiles = new RecentFilesManager(plugin);
+  }
+  initialize() {
+    return this.recentFiles.initialize();
+  }
+  async onload() {
+    await this.syncFeatures();
+  }
+  async syncFeatures() {
+    const files = this.plugin.settings.myFiles;
+    if (files.enabled && files.hideFolders.enabled)
+      await this.hideFolders.onload();
+    else
+      this.hideFolders.onunload();
+    this.recentFiles.syncFeatures();
+  }
+  onunload() {
+    this.hideFolders.onunload();
+    this.recentFiles.onunload();
+  }
+  dispose() {
+    this.hideFolders.onunload();
+    this.recentFiles.dispose();
   }
 };
 
@@ -1388,13 +2024,13 @@ function settingsOf(owner) {
 }
 
 // src/setting-rows.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 function rows(target) {
   if ("field" in target)
     return target;
   const translate = (key) => t(key);
   const custom = (key, desc, render) => {
-    const row = new import_obsidian3.Setting(target).setName(translate(key));
+    const row = new import_obsidian6.Setting(target).setName(translate(key));
     if (desc)
       row.setDesc(translate(desc));
     render(row);
@@ -1444,8 +2080,142 @@ function rows(target) {
     }
   };
 }
+function createToggledSubSection(refresh, containerEl, key, isEnabled, onToggle, renderBody) {
+  const title = t(key);
+  if ("field" in containerEl) {
+    const group = containerEl.section(key, false);
+    group.field(
+      key,
+      void 0,
+      { type: "toggle" },
+      isEnabled,
+      async (value) => {
+        await onToggle(value);
+        refresh();
+      }
+    );
+    if (isEnabled())
+      renderBody(group);
+    return;
+  }
+  const details = containerEl.createEl("details", { cls: "assistant-module-frame" });
+  const summary = details.createEl("summary", { cls: "assistant-settings-section-header" });
+  const titleEl = summary.createEl("span");
+  titleEl.innerText = title;
+  const toggleContainer = summary.createEl("span");
+  toggleContainer.addEventListener("click", (e) => e.stopPropagation());
+  new import_obsidian6.ToggleComponent(toggleContainer).setValue(isEnabled()).onChange((value) => {
+    handleChange(async () => {
+      await onToggle(value);
+      content.empty();
+      renderContent();
+    });
+  });
+  const content = details.createEl("div");
+  function renderContent() {
+    if (isEnabled())
+      renderBody(content);
+    else
+      content.createEl("div", { text: t("Feature is disabled."), cls: "setting-item-description" });
+  }
+  renderContent();
+}
 
-// src/folders/settings-ui.ts
+// src/files/settings-ui.ts
+var import_obsidian7 = require("obsidian");
+function renderFilesSettings(target, manager, refresh) {
+  const { plugin, hideFolders, recentFiles } = manager;
+  const enabled = () => plugin.settings.myFiles.enabled;
+  createToggledSubSection(
+    refresh,
+    target,
+    "Hide folders",
+    () => hideFolders.settings.enabled,
+    moduleToggle(plugin, () => hideFolders.settings, hideFolders, enabled),
+    (el) => renderFoldersSettings(el, hideFolders)
+  );
+  createToggledSubSection(
+    refresh,
+    target,
+    "Recent files",
+    () => recentFiles.settings.enabled,
+    moduleToggle(plugin, () => recentFiles.settings, recentFiles, enabled),
+    (el) => renderRecentSettings(el, recentFiles)
+  );
+}
+function renderRecentSettings(target, manager) {
+  const { plugin, settings } = manager;
+  const controls = rows(target);
+  const fields = fieldsFor(controls, settingsOf(plugin));
+  const sync = () => manager.syncFeatures();
+  fields.field({
+    name: "Track recently opened files",
+    path: "myFiles.recentFiles.trackOpened",
+    control: { type: "toggle" },
+    onChanged: sync
+  });
+  fields.field({
+    name: "Track recently edited files",
+    path: "myFiles.recentFiles.trackEdited",
+    desc: "The list switch appears when both histories are enabled.",
+    control: { type: "toggle" },
+    onChanged: sync
+  });
+  const commit = () => handleChange(async () => {
+    await plugin.saveSettings();
+    if (!plugin.settingsWriter.isClosed())
+      sync();
+  });
+  controls.custom("Maximum files per list", void 0, (row) => {
+    row.addText((text) => {
+      text.setValue(String(settings.maxLength));
+      text.inputEl.type = "number";
+      text.inputEl.min = "1";
+      text.inputEl.addEventListener("blur", () => {
+        const limit = Number(text.inputEl.value);
+        if (!Number.isSafeInteger(limit) || limit < 1) {
+          text.setValue(String(settings.maxLength));
+          new import_obsidian7.Notice(t("Enter a positive integer."));
+        } else if (limit !== settings.maxLength) {
+          settings.maxLength = limit;
+          commit();
+        }
+      });
+    });
+  });
+  for (const key of ["omittedPaths", "omittedTags"]) {
+    const name = key === "omittedPaths" ? "Excluded file paths" : "Excluded frontmatter tags";
+    controls.custom(name, "One regular expression per line. Applies to both lists.", (row) => {
+      row.addTextArea((text) => {
+        text.setValue(settings[key].join("\n")).setPlaceholder(key === "omittedPaths" ? "^Journal/" : "^private$");
+        text.inputEl.rows = 3;
+        text.inputEl.addEventListener("blur", () => {
+          const patterns = text.inputEl.value.split("\n").map((line) => line.trim()).filter(Boolean);
+          if (patterns.join("\n") === settings[key].join("\n"))
+            return;
+          try {
+            patterns.forEach((pattern) => new RegExp(pattern));
+          } catch (e) {
+            text.setValue(settings[key].join("\n"));
+            new import_obsidian7.Notice(t("Invalid exclusion pattern. The previous filters are still active."));
+            return;
+          }
+          settings[key] = patterns;
+          commit();
+        });
+      });
+    });
+  }
+  fields.field({
+    name: "Exclude bookmarked files",
+    path: "myFiles.recentFiles.omitBookmarks",
+    control: { type: "toggle" },
+    onChanged: sync
+  });
+  controls.custom("Clear all recent files", "Removes both histories. Files in your vault are kept.", (row) => {
+    row.addButton((button) => button.setButtonText(t("Clear both lists")).setWarning().onClick(() => manager.clear()));
+  });
+}
 function renderFoldersSettings(containerEl, manager) {
   const plugin = manager.plugin;
   const settings = manager.settings;
@@ -1479,10 +2249,10 @@ function renderFoldersSettings(containerEl, manager) {
     }
   );
   fieldsFor(rows(containerEl), settingsOf(plugin)).field({
-    name: "Hide folders",
+    name: "Hide configured folders",
     desc: "If the configured folders should be hidden or not",
     control: { type: "toggle" },
-    path: "myFolders.areFoldersHidden",
+    path: "myFiles.hideFolders.areFoldersHidden",
     onChanged: async () => {
       await manager.updateObsidianIgnoreList();
       manager.updateUI();
@@ -1493,14 +2263,14 @@ function renderFoldersSettings(containerEl, manager) {
     name: "Add Hidden Folders to Obsidian Exclusion-List",
     desc: "Excluded files will be hidden in Search, Graph View, and Unlinked Mentions, less noticeable in Quick Switcher and link suggestions.",
     control: { type: "toggle" },
-    path: "myFolders.addHiddenFoldersToObsidianIgnoreList",
+    path: "myFiles.hideFolders.addHiddenFoldersToObsidianIgnoreList",
     onChanged: (value) => manager.updateObsidianIgnoreList(!value)
   });
   fieldsFor(rows(containerEl), settingsOf(plugin)).field({
     name: 'Hide bottom status-bar "Folders are Hidden" indicator',
     desc: "If enable there will be no bottom-bar indicator-text telling you if this plugin is active.",
     control: { type: "toggle" },
-    path: "myFolders.hideBottomStatusBarIndicatorText",
+    path: "myFiles.hideFolders.hideBottomStatusBarIndicatorText",
     onChanged: (value) => {
       var _a;
       if (value) {
@@ -1527,7 +2297,7 @@ function renderFoldersSettings(containerEl, manager) {
     name: "[EXPERIMENTAL] Compatibility: quick-explorer by pjeby",
     desc: "[WARNING: UNSTABLE] Also hide hidden folders in the https://github.com/pjeby/quick-explorer plugin. Not affiliated with quick-explorer's author.",
     control: { type: "toggle" },
-    path: "myFolders.enableCompatQuickExplorer"
+    path: "myFiles.hideFolders.enableCompatQuickExplorer"
   });
 }
 
@@ -1814,7 +2584,7 @@ var StatusBarManager = class {
 };
 
 // src/statusbar/rows.ts
-var import_obsidian4 = require("obsidian");
+var import_obsidian8 = require("obsidian");
 var dragging;
 function cloneChildren(source, target) {
   Array.from(source.childNodes).forEach((child) => {
@@ -1877,7 +2647,7 @@ async function initializeRows(plugin, settingsContainer) {
       else
         await removeOrphan(plugin, rowsContainer, barStatus, row);
     });
-    (0, import_obsidian4.setIcon)(visibilitySpan, currentExists ? currentStatus.visible ? "eye" : "eye-off" : "trash-2");
+    (0, import_obsidian8.setIcon)(visibilitySpan, currentExists ? currentStatus.visible ? "eye" : "eye-off" : "trash-2");
     entry.appendChild(visibilitySpan);
   }
   return {
@@ -1892,11 +2662,11 @@ async function toggleVisibility(plugin, barStatus, row) {
   if (status.visible = !status.visible) {
     (_a = row.element) == null ? void 0 : _a.removeClass("statusbar-organizer-element-hidden");
     (_b = row.entry) == null ? void 0 : _b.removeClass("statusbar-organizer-row-hidden");
-    (0, import_obsidian4.setIcon)(row.entry.children[3], "eye");
+    (0, import_obsidian8.setIcon)(row.entry.children[3], "eye");
   } else {
     (_c = row.element) == null ? void 0 : _c.addClass("statusbar-organizer-element-hidden");
     (_d = row.entry) == null ? void 0 : _d.addClass("statusbar-organizer-row-hidden");
-    (0, import_obsidian4.setIcon)(row.entry.children[3], "eye-off");
+    (0, import_obsidian8.setIcon)(row.entry.children[3], "eye-off");
   }
   await plugin.saveStatus(barStatus);
 }
@@ -2013,7 +2783,7 @@ async function showSettings(plugin, topContainer) {
 }
 
 // src/plugins/manager.ts
-var import_obsidian5 = require("obsidian");
+var import_obsidian9 = require("obsidian");
 var PluginsManager = class {
   constructor(app, plugin) {
     this.manifests = [];
@@ -2032,7 +2802,7 @@ var PluginsManager = class {
     return this.plugin.settings.myPlugins;
   }
   get deviceSettings() {
-    if (this.settings.dualConfigs && import_obsidian5.Platform.isMobile) {
+    if (this.settings.dualConfigs && import_obsidian9.Platform.isMobile) {
       return this.settings.mobile || this.settings.desktop;
     }
     return this.settings.desktop;
@@ -2060,7 +2830,7 @@ var PluginsManager = class {
   }
   async refreshDeviceConfiguration() {
     let changed = false;
-    if (this.settings.dualConfigs && import_obsidian5.Platform.isMobile) {
+    if (this.settings.dualConfigs && import_obsidian9.Platform.isMobile) {
       if (!this.settings.mobile) {
         this.settings.mobile = JSON.parse(JSON.stringify(this.settings.desktop));
         changed = true;
@@ -2293,7 +3063,7 @@ var PluginsManager = class {
     this.deviceSettings.plugins[pluginId] = { startupType };
   }
   updateManifests() {
-    this.manifests = Object.values(this.getObsidianPlugins().manifests).filter((plugin) => plugin.id !== this.plugin.manifest.id && !(import_obsidian5.Platform.isMobile && plugin.isDesktopOnly)).sort((a, b) => a.name.localeCompare(b.name));
+    this.manifests = Object.values(this.getObsidianPlugins().manifests).filter((plugin) => plugin.id !== this.plugin.manifest.id && !(import_obsidian9.Platform.isMobile && plugin.isDesktopOnly)).sort((a, b) => a.name.localeCompare(b.name));
   }
   getObsidianPlugins() {
     return this.app.plugins;
@@ -2301,7 +3071,7 @@ var PluginsManager = class {
 };
 
 // src/plugins/settings-ui.ts
-var import_obsidian6 = require("obsidian");
+var import_obsidian10 = require("obsidian");
 function renderPluginsSettings(containerEl, manager, refresh) {
   const view = new PluginsSettingsView(containerEl, manager, refresh);
   view.display();
@@ -2432,7 +3202,7 @@ var PluginsSettingsView = class {
         key
       )
     );
-    new import_obsidian6.Setting(pluginsContent).addText(
+    new import_obsidian10.Setting(pluginsContent).addText(
       (text) => text.setPlaceholder(t("Type to filter list")).onChange((value) => {
         this.filterString = value;
         this.buildPluginList();
@@ -2454,7 +3224,7 @@ var PluginsSettingsView = class {
         return;
       if (this.filterString && !plugin.name.toLowerCase().includes(this.filterString.toLowerCase()))
         return;
-      new import_obsidian6.Setting(list).setName(plugin.name).addDropdown((dropdown) => {
+      new import_obsidian10.Setting(list).setName(plugin.name).addDropdown((dropdown) => {
         this.dropdowns.push(dropdown);
         this.addDelayOptions(dropdown);
         dropdown.setValue(currentValue).onChange(observe(async (value) => {
@@ -2493,10 +3263,10 @@ var PluginsSettingsView = class {
 };
 
 // src/snippets/manager.ts
-var import_obsidian10 = require("obsidian");
+var import_obsidian14 = require("obsidian");
 
 // src/snippets/icons/customIcons.ts
-var import_obsidian7 = require("obsidian");
+var import_obsidian11 = require("obsidian");
 var icons = {
   "art-fill": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14c-.092.064-2 2.083-2 3.5c0 1.494.949 2.448 2 2.5c.906.044 2-.891 2-2.5c0-1.5-1.908-3.436-2-3.5zM9.586 20c.378.378.88.586 1.414.586s1.036-.208 1.414-.586l7-7l-.707-.707L11 4.586L8.707 2.293L7.293 3.707L9.586 6L4 11.586c-.378.378-.586.88-.586 1.414s.208 1.036.586 1.414L9.586 20zM11 7.414L16.586 13H5.414L11 7.414z" fill="currentColor"/></svg>`,
   "art-brush": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2H7c-1.103 0-2 .897-2 2v3c0 1.103.897 2 2 2h11c1.103 0 2-.897 2-2V4c0-1.103-.897-2-2-2zM7 7V4h11l.002 3H7z" fill="currentColor"/><path d="M13 15v-2c0-1.103-.897-2-2-2H4V5c-1.103 0-2 .897-2 2v4c0 1.103.897 2 2 2h7v2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1z" fill="currentColor"/></svg>`,
@@ -2513,12 +3283,12 @@ var icons = {
 };
 function addIcons() {
   Object.keys(icons).forEach((key) => {
-    (0, import_obsidian7.addIcon)(key, icons[key]);
+    (0, import_obsidian11.addIcon)(key, icons[key]);
   });
 }
 
 // src/snippets/ui/snippetsMenu.ts
-var import_obsidian9 = require("obsidian");
+var import_obsidian13 = require("obsidian");
 
 // src/snippets/util/setAttributes.ts
 function setAttributes(element, attributes) {
@@ -2528,8 +3298,8 @@ function setAttributes(element, attributes) {
 }
 
 // src/snippets/modal/createSnippetModal.ts
-var import_obsidian8 = require("obsidian");
-var CreateSnippetModal = class extends import_obsidian8.Modal {
+var import_obsidian12 = require("obsidian");
+var CreateSnippetModal = class extends import_obsidian12.Modal {
   constructor(app, manager) {
     super(app);
     this.app = app;
@@ -2544,15 +3314,15 @@ var CreateSnippetModal = class extends import_obsidian8.Modal {
     const title = document.createElement("h1");
     title.setText(t("Create a CSS Snippet"));
     contentEl.appendChild(title);
-    const fileTitleSetting = new import_obsidian8.Setting(contentEl);
-    const fileTitleValue = new import_obsidian8.TextComponent(fileTitleSetting.controlEl);
+    const fileTitleSetting = new import_obsidian12.Setting(contentEl);
+    const fileTitleValue = new import_obsidian12.TextComponent(fileTitleSetting.controlEl);
     fileTitleSetting.setName(t("CSS Snippet Title")).setDesc(t("Write the title for this CSS snippet file."));
-    const cssStylesSetting = new import_obsidian8.Setting(contentEl);
+    const cssStylesSetting = new import_obsidian12.Setting(contentEl);
     cssStylesSetting.settingEl.setAttribute(
       "style",
       "display: grid; grid-template-columns: 1fr;"
     );
-    const cssStylesValue = new import_obsidian8.TextAreaComponent(cssStylesSetting.controlEl);
+    const cssStylesValue = new import_obsidian12.TextAreaComponent(cssStylesSetting.controlEl);
     setAttributes(cssStylesValue.inputEl, {
       style: "margin-top: 12px; width: 100%;  height: 32vh;",
       class: "ms-css-editor"
@@ -2577,11 +3347,11 @@ var CreateSnippetModal = class extends import_obsidian8.Modal {
           customCss.requestLoadSnippets();
           this.close();
         } else
-          new import_obsidian8.Notice(t('"{fileName}.css" already exists.').replace("{fileName}", fileName));
+          new import_obsidian12.Notice(t('"{fileName}.css" already exists.').replace("{fileName}", fileName));
       } else
-        new import_obsidian8.Notice(t("Missing name for file"));
+        new import_obsidian12.Notice(t("Missing name for file"));
     };
-    const saveButton = new import_obsidian8.ButtonComponent(contentEl).setButtonText(t("Create Snippet")).onClick(doAdd);
+    const saveButton = new import_obsidian12.ButtonComponent(contentEl).setButtonText(t("Create Snippet")).onClick(doAdd);
     saveButton.buttonEl.addClass("wg-button");
     fileTitleValue.inputEl.focus();
   }
@@ -2597,7 +3367,7 @@ function snippetsMenu(app, manager, settings) {
   const windowY = window.innerHeight;
   const menuExists = document.querySelector(".menu.MySnippets-statusbar-menu");
   if (!menuExists) {
-    const menu = new import_obsidian9.Menu();
+    const menu = new import_obsidian13.Menu();
     const menuDom = menu.dom;
     menuDom.addClass("MySnippets-statusbar-menu");
     if (settings.aestheticStyle) {
@@ -2614,8 +3384,8 @@ function snippetsMenu(app, manager, settings) {
       menu.addItem((snippetElement) => {
         snippetElement.setTitle(snippet);
         const snippetElementDom = snippetElement.dom;
-        const toggleComponent = new import_obsidian9.ToggleComponent(snippetElementDom);
-        const buttonComponent = new import_obsidian9.ButtonComponent(snippetElementDom);
+        const toggleComponent = new import_obsidian13.ToggleComponent(snippetElementDom);
+        const buttonComponent = new import_obsidian13.ButtonComponent(snippetElementDom);
         function changeSnippetStatus() {
           const isEnabled = customCss.enabledSnippets.has(snippet);
           customCss.setCssEnabledStatus(snippet, !isEnabled);
@@ -2637,14 +3407,14 @@ function snippetsMenu(app, manager, settings) {
       enhancedActions.setTitle(t("Actions"));
       const actionsDom = enhancedActions.dom;
       setAttributes(enhancedActions.titleEl, { style: "font-weight: 700" });
-      const reloadButton = new import_obsidian9.ButtonComponent(actionsDom);
-      const folderButton = new import_obsidian9.ButtonComponent(actionsDom);
-      const addButton = new import_obsidian9.ButtonComponent(actionsDom);
+      const reloadButton = new import_obsidian13.ButtonComponent(actionsDom);
+      const folderButton = new import_obsidian13.ButtonComponent(actionsDom);
+      const addButton = new import_obsidian13.ButtonComponent(actionsDom);
       setAttributes(reloadButton.buttonEl, { style: "margin-right: 3px" });
       setAttributes(addButton.buttonEl, { style: "margin-left: 3px" });
       reloadButton.setIcon("ms-reload").setClass("MySnippetsButton").setClass("MS-Reload").setTooltip(t("Reload snippets")).onClick((e) => {
         customCss.requestLoadSnippets();
-        new import_obsidian9.Notice(t("Snippets reloaded"));
+        new import_obsidian13.Notice(t("Snippets reloaded"));
       });
       folderButton.setIcon("ms-folder").setClass("MySnippetsButton").setClass("MS-Folder").setTooltip(t("Open snippets folder")).onClick((e) => {
         app.openWithDefaultApp(snippetsFolder);
@@ -2737,7 +3507,7 @@ var SnippetsManager = class {
       "aria-label": "Configure Snippets",
       "aria-label-position": "top"
     });
-    (0, import_obsidian10.setIcon)(this.statusBarIcon, "pantone-line");
+    (0, import_obsidian14.setIcon)(this.statusBarIcon, "pantone-line");
     this.statusBarIcon.addEventListener("click", this.statusBarClickHandler);
   }
   updateStatusBar() {
@@ -2756,7 +3526,7 @@ var SnippetsManager = class {
 };
 
 // src/snippets/settings-ui.ts
-var import_obsidian11 = require("obsidian");
+var import_obsidian15 = require("obsidian");
 function renderSnippetsSettings(containerEl, manager) {
   const settings = manager.settings;
   fieldsFor(rows(containerEl), settingsOf(manager.plugin)).field({
@@ -2807,7 +3577,7 @@ function renderSnippetsSettings(containerEl, manager) {
     (stylingTemplateSetting) => {
       stylingTemplateSetting.settingEl.setAttribute("style", "display: grid; grid-template-columns: 1fr;");
       stylingTemplateSetting.setName(t("CSS snippet template")).setDesc(t("Set default CSS styling as a template for new CSS files you choose to create."));
-      const stylingTemplateContent = new import_obsidian11.TextAreaComponent(stylingTemplateSetting.controlEl);
+      const stylingTemplateContent = new import_obsidian15.TextAreaComponent(stylingTemplateSetting.controlEl);
       setAttributes(stylingTemplateContent.inputEl, {
         style: "margin-top: 12px; width: 100%;  height: 32vh;",
         class: "ms-css-editor"
@@ -2824,7 +3594,7 @@ function renderSnippetsList(containerEl, manager) {
   const app = manager.app;
   const customCss = app.customCss;
   const currentSnippets = customCss.snippets;
-  new import_obsidian11.Setting(containerEl).setName(t("Scan Snippets")).setDesc(t("Scan and refresh CSS snippet list")).addButton(
+  new import_obsidian15.Setting(containerEl).setName(t("Scan Snippets")).setDesc(t("Scan and refresh CSS snippet list")).addButton(
     (button) => button.setButtonText(t("Scan")).onClick(async () => {
       await customCss.requestLoadSnippets();
       renderSnippetsList(containerEl, manager);
@@ -2835,7 +3605,7 @@ function renderSnippetsList(containerEl, manager) {
     return;
   }
   currentSnippets.forEach((snippet) => {
-    new import_obsidian11.Setting(containerEl).setName(snippet).addToggle((toggle) => {
+    new import_obsidian15.Setting(containerEl).setName(snippet).addToggle((toggle) => {
       toggle.setValue(customCss.enabledSnippets.has(snippet)).onChange((value) => {
         customCss.setCssEnabledStatus(snippet, value);
       });
@@ -2844,7 +3614,7 @@ function renderSnippetsList(containerEl, manager) {
 }
 
 // src/searchable-settings.ts
-var import_obsidian12 = require("obsidian");
+var import_obsidian16 = require("obsidian");
 var Fields = class {
   constructor(tree, path, items, parent) {
     this.tree = tree;
@@ -2909,7 +3679,7 @@ var SettingsTree = class {
     return new Fields(this, id, items, parent);
   }
 };
-var SearchableTab = class extends import_obsidian12.PluginSettingTab {
+var SearchableTab = class extends import_obsidian16.PluginSettingTab {
   constructor(app, owner) {
     super(app, owner);
     this.writer = owner.settingsWriter;
@@ -2921,7 +3691,7 @@ var SearchableTab = class extends import_obsidian12.PluginSettingTab {
     super.hide();
   }
   getSettingDefinitions() {
-    const api = import_obsidian12.PluginSettingTab.prototype;
+    const api = import_obsidian16.PluginSettingTab.prototype;
     if (typeof api.getSettingDefinitions !== "function" || typeof api.update !== "function" || typeof api.refreshDomState !== "function")
       return [];
     this.tree = this.defineSettings();
@@ -3310,10 +4080,10 @@ var AutoHideFeature = class {
 };
 
 // src/sidebar/features/ribbon.ts
-var import_obsidian14 = require("obsidian");
+var import_obsidian18 = require("obsidian");
 
 // src/utils/icon.ts
-var import_obsidian13 = require("obsidian");
+var import_obsidian17 = require("obsidian");
 var SVG_TAGS = /* @__PURE__ */ new Set([
   "svg",
   "g",
@@ -3435,21 +4205,21 @@ function appendSanitizedSvg(target, svgMarkup) {
 function renderIconLike(target, icon, fallbackIcon = "box") {
   clearElement(target);
   if (!icon) {
-    (0, import_obsidian13.setIcon)(target, fallbackIcon);
+    (0, import_obsidian17.setIcon)(target, fallbackIcon);
     return;
   }
   const trimmed = icon.trim();
   if (isSvgMarkup(trimmed)) {
     if (appendSanitizedSvg(target, trimmed))
       return;
-    (0, import_obsidian13.setIcon)(target, fallbackIcon);
+    (0, import_obsidian17.setIcon)(target, fallbackIcon);
     return;
   }
   if (!trimmed.includes("<") && !trimmed.includes(">")) {
-    (0, import_obsidian13.setIcon)(target, trimmed);
+    (0, import_obsidian17.setIcon)(target, trimmed);
     return;
   }
-  (0, import_obsidian13.setIcon)(target, fallbackIcon);
+  (0, import_obsidian17.setIcon)(target, fallbackIcon);
 }
 function getElementSvgIcon(el) {
   const svg = el.querySelector("svg");
@@ -3545,7 +4315,7 @@ var RibbonFeature = class {
     const configuredDelay = this.plugin.settings.mySideBar.ribbon.ribbonDisplayDelay || 1e3;
     let delayMs = configuredDelay;
     if (this.plugin.settings.myPlugins.enabled) {
-      const deviceSettings = this.plugin.settings.myPlugins.dualConfigs && import_obsidian14.Platform.isMobile ? this.plugin.settings.myPlugins.mobile || this.plugin.settings.myPlugins.desktop : this.plugin.settings.myPlugins.desktop;
+      const deviceSettings = this.plugin.settings.myPlugins.dualConfigs && import_obsidian18.Platform.isMobile ? this.plugin.settings.myPlugins.mobile || this.plugin.settings.myPlugins.desktop : this.plugin.settings.myPlugins.desktop;
       const maxDelay = Math.max(deviceSettings.shortDelaySeconds, deviceSettings.longDelaySeconds);
       delayMs = maxDelay * 1e3 + configuredDelay;
     } else {
@@ -3727,7 +4497,7 @@ var RibbonFeature = class {
 };
 
 // src/sidebar/features/tabs.ts
-var import_obsidian15 = require("obsidian");
+var import_obsidian19 = require("obsidian");
 var IGNORED_VIEW_ICONS = /* @__PURE__ */ new Set([
   "",
   "help",
@@ -3753,7 +4523,8 @@ function getSidebarTabIcon(leaf) {
   return normalizedIcon;
 }
 var SidebarTabsFeature = class {
-  constructor(app, plugin, onLayoutApplied) {
+  constructor(app, plugin, onLayoutApplied, available = () => true) {
+    this.available = available;
     this.scanTimer = null;
     this.isLoaded = false;
     this.refreshTimer = null;
@@ -3897,7 +4668,7 @@ var SidebarTabsFeature = class {
     const settings = this.plugin.settings.mySideBar.tabs;
     if (!this.isLoaded || !settings.enabled)
       return;
-    const elements = Object.values(settings.elements);
+    const elements = Object.values(settings.elements).filter((element) => this.available(element.id));
     const leftItems = elements.filter((e) => e.side === "left" && e.visible).sort((a, b) => a.order - b.order);
     const rightItems = elements.filter((e) => e.side === "right" && e.visible).sort((a, b) => a.order - b.order);
     const getSplitIds = (split) => {
@@ -3957,6 +4728,8 @@ var SidebarTabsFeature = class {
     for (const item of items) {
       if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled)
         return;
+      if (!this.available(item.id))
+        continue;
       const leaf = side === "left" ? this.app.workspace.getLeftLeaf(false) : this.app.workspace.getRightLeaf(false);
       if (!leaf) {
         console.error(`Assistant: Failed to create ${side} sidebar leaf for ${item.id}`);
@@ -3996,7 +4769,7 @@ var SidebarTabsFeature = class {
           return true;
         });
         if (settings.bindings.length < initialLength) {
-          new import_obsidian15.Notice(t("Binding Removed"));
+          new import_obsidian19.Notice(t("Binding Removed"));
         }
       }
       await this.plugin.saveSettings();
@@ -4068,9 +4841,10 @@ var SidebarTabsFeature = class {
 };
 
 // src/sidebar/features/contextual-split.ts
-var import_obsidian16 = require("obsidian");
+var import_obsidian20 = require("obsidian");
 var ContextualSplitFeature = class {
-  constructor(app, plugin) {
+  constructor(app, plugin, available = () => true) {
+    this.available = available;
     // Store original visual states of master tabs: { "side-viewType": { icon: string, title: string } }
     // Key format: "left-viewType" or "right-viewType" to support same viewType on both sidebars
     this.originalStates = /* @__PURE__ */ new Map();
@@ -4092,7 +4866,7 @@ var ContextualSplitFeature = class {
       return;
     this.isLoaded = true;
     const generation = ++this.loadGeneration;
-    this.observer = new MutationObserver((0, import_obsidian16.debounce)(() => {
+    this.observer = new MutationObserver((0, import_obsidian20.debounce)(() => {
       if (!this.isLoaded)
         return;
       this.applyAllMasquerades();
@@ -4123,7 +4897,7 @@ var ContextualSplitFeature = class {
       });
     }
     this.listeners.push(
-      this.app.workspace.on("layout-change", (0, import_obsidian16.debounce)(() => {
+      this.app.workspace.on("layout-change", (0, import_obsidian20.debounce)(() => {
         if (!this.isLoaded)
           return;
         this.applyAllMasquerades();
@@ -4131,14 +4905,14 @@ var ContextualSplitFeature = class {
       }, 200))
     );
     this.listeners.push(
-      this.app.workspace.on("resize", (0, import_obsidian16.debounce)(() => {
+      this.app.workspace.on("resize", (0, import_obsidian20.debounce)(() => {
         if (!this.isLoaded)
           return;
         this.saveSplitState();
       }, 500))
     );
     this.listeners.push(
-      this.app.workspace.on("active-leaf-change", (0, import_obsidian16.debounce)((leaf) => {
+      this.app.workspace.on("active-leaf-change", (0, import_obsidian20.debounce)((leaf) => {
         if (this.isLoaded && leaf)
           void this.handleActiveLeaf(leaf);
       }, 50, true))
@@ -4190,11 +4964,19 @@ var ContextualSplitFeature = class {
     removeOrphans(this.app.workspace.leftSplit);
     removeOrphans(this.app.workspace.rightSplit);
   }
+  canDisplay(binding) {
+    return this.available(binding.masterId) && this.available(binding.slaveId);
+  }
   applyAllMasquerades() {
     const bindings = this.plugin.settings.mySideBar.tabs.bindings || [];
     bindings.forEach((b) => {
       const masterLeaves = this.findLeavesByType(b.masterId);
-      masterLeaves.forEach((leaf) => this.applyVisualOverride(leaf, b));
+      masterLeaves.forEach((leaf) => {
+        if (this.canDisplay(b))
+          this.applyVisualOverride(leaf, b);
+        else
+          this.restoreVisuals(leaf, b.masterId);
+      });
     });
   }
   /**
@@ -4228,7 +5010,7 @@ var ContextualSplitFeature = class {
     if (side === "unknown")
       return;
     const viewType = leaf.view.getViewType();
-    const binding = (this.plugin.settings.mySideBar.tabs.bindings || []).find((candidate) => candidate.masterId === viewType);
+    const binding = (this.plugin.settings.mySideBar.tabs.bindings || []).find((candidate) => candidate.masterId === viewType && this.canDisplay(candidate));
     if (binding) {
       this.preferredMasterLeaves.set(side, { binding, leaf });
     } else if (leaf.view.containerEl.dataset.assistantContextualSlave !== "true" && this.pendingSlaveLeaves.get(side) !== leaf) {
@@ -4321,7 +5103,7 @@ var ContextualSplitFeature = class {
     await this.activateSplitNow(desired.masterLeaf, desired.binding, side, generation);
   }
   findVisibleBinding(side) {
-    const bindings = this.plugin.settings.mySideBar.tabs.bindings || [];
+    const bindings = (this.plugin.settings.mySideBar.tabs.bindings || []).filter((b) => this.canDisplay(b));
     const preferred = this.preferredMasterLeaves.get(side);
     if (preferred) {
       const binding = bindings.find((candidate) => this.bindingsMatch(candidate, preferred.binding));
@@ -4400,6 +5182,8 @@ var ContextualSplitFeature = class {
   async activateSplitNow(masterLeaf, binding, side, generation) {
     var _a;
     if (!this.isLoaded || generation !== this.loadGeneration)
+      return;
+    if (!this.canDisplay(binding))
       return;
     let slaveLeaf = this.findUniqueSlaveLeaf(binding.slaveId, side);
     if (!slaveLeaf) {
@@ -4607,7 +5391,7 @@ var ContextualSplitFeature = class {
         const iconEl = header.querySelector(".workspace-tab-header-inner-icon");
         if (iconEl) {
           iconEl.empty();
-          (0, import_obsidian16.setIcon)(iconEl, original.icon);
+          (0, import_obsidian20.setIcon)(iconEl, original.icon);
         }
         header.removeClass("assistant-contextual-group-tab");
       }
@@ -4624,12 +5408,32 @@ var SidebarManager = class {
     this.plugin = plugin;
     this.autoHideFeature = new AutoHideFeature(app, plugin);
     this.ribbonFeature = new RibbonFeature(app, plugin);
-    this.contextualFeature = new ContextualSplitFeature(app, plugin);
+    const available = (id) => id !== RECENT_VIEW || plugin.filesManager.recentFiles.available;
+    this.contextualFeature = new ContextualSplitFeature(app, plugin, available);
     this.tabsFeature = new SidebarTabsFeature(
       app,
       plugin,
-      () => this.contextualFeature.checkActiveBindingValidity()
+      () => this.contextualFeature.checkActiveBindingValidity(),
+      available
     );
+  }
+  getMasterFor(id) {
+    const { tabs } = this.plugin.settings.mySideBar;
+    if (!this.isLoaded || !tabs.enabled)
+      return;
+    const binding = tabs.bindings.find((item) => item.slaveId === id);
+    if (binding)
+      return this.app.workspace.getLeavesOfType(binding.masterId)[0];
+  }
+  async refreshView(id) {
+    var _a;
+    const { tabs } = this.plugin.settings.mySideBar;
+    if (!this.isLoaded || !tabs.enabled)
+      return;
+    this.contextualFeature.applyAllMasquerades();
+    if ((_a = tabs.elements[id]) == null ? void 0 : _a.visible)
+      await this.tabsFeature.applyLayout();
+    await this.contextualFeature.checkActiveBindingValidity();
   }
   async onload() {
     if (this.isLoaded || !this.plugin.settings.mySideBar.enabled)
@@ -4683,10 +5487,10 @@ var SidebarManager = class {
 };
 
 // src/sidebar/settings-ui.ts
-var import_obsidian18 = require("obsidian");
+var import_obsidian22 = require("obsidian");
 
 // src/sidebar/group-modal.ts
-var import_obsidian17 = require("obsidian");
+var import_obsidian21 = require("obsidian");
 
 // src/settings-list.ts
 var obsidian2 = __toESM(require("obsidian"));
@@ -4716,7 +5520,7 @@ function createSettingsList(container, heading) {
 }
 
 // src/sidebar/group-modal.ts
-var GroupModal = class extends import_obsidian17.Modal {
+var GroupModal = class extends import_obsidian21.Modal {
   constructor(app, manager, onSubmit) {
     super(app);
     this.masterId = "";
@@ -4732,11 +5536,11 @@ var GroupModal = class extends import_obsidian17.Modal {
     contentEl.addClass("workspace-assistant-settings-modal");
     contentEl.createEl("h2", { text: t("Add New Group") });
     const fields = createSettingsList(contentEl);
-    new import_obsidian17.Setting(fields).setName(t("Master View ID")).setDesc(t("The view ID of the main tab (will be replaced by the group tab)")).addText((text) => text.onChange((value) => this.masterId = value));
-    new import_obsidian17.Setting(fields).setName(t("Slave View ID")).setDesc(t("The view ID of the split tab (hidden until group is active)")).addText((text) => text.onChange((value) => this.slaveId = value));
-    new import_obsidian17.Setting(fields).setName(t("Group Name")).setDesc(t("Name to display on the tab")).addText((text) => text.onChange((value) => this.groupName = value));
-    new import_obsidian17.Setting(fields).setName(t("Group Icon")).setDesc(t("SVG Code or Lucide Icon Name")).addTextArea((text) => text.setPlaceholder('<svg...> or "star"').onChange((value) => this.groupSvg = value));
-    new import_obsidian17.Setting(fields).addButton((btn) => btn.setButtonText(t("Add Group")).setCta().onClick(observe(async () => {
+    new import_obsidian21.Setting(fields).setName(t("Master View ID")).setDesc(t("The view ID of the main tab (will be replaced by the group tab)")).addText((text) => text.onChange((value) => this.masterId = value));
+    new import_obsidian21.Setting(fields).setName(t("Slave View ID")).setDesc(t("The view ID of the split tab (hidden until group is active)")).addText((text) => text.onChange((value) => this.slaveId = value));
+    new import_obsidian21.Setting(fields).setName(t("Group Name")).setDesc(t("Name to display on the tab")).addText((text) => text.onChange((value) => this.groupName = value));
+    new import_obsidian21.Setting(fields).setName(t("Group Icon")).setDesc(t("SVG Code or Lucide Icon Name")).addTextArea((text) => text.setPlaceholder('<svg...> or "star"').onChange((value) => this.groupSvg = value));
+    new import_obsidian21.Setting(fields).addButton((btn) => btn.setButtonText(t("Add Group")).setCta().onClick(observe(async () => {
       if (await this.createGroup()) {
         this.close();
         this.onSubmit();
@@ -4750,23 +5554,23 @@ var GroupModal = class extends import_obsidian17.Modal {
   async createGroup() {
     const settings = this.manager.plugin.settings.mySideBar.tabs;
     if (!this.masterId || !this.slaveId) {
-      new import_obsidian17.Notice(t("Error: Invalid ID"));
+      new import_obsidian21.Notice(t("Error: Invalid ID"));
       return false;
     }
     const masterParams = settings.elements[this.masterId];
     const slaveParams = settings.elements[this.slaveId];
     if (!masterParams || !slaveParams) {
-      new import_obsidian17.Notice(t("Error: Invalid ID"));
+      new import_obsidian21.Notice(t("Error: Invalid ID"));
       return false;
     }
     if (masterParams.side !== slaveParams.side) {
-      new import_obsidian17.Notice(t("Error: Same Side"));
+      new import_obsidian21.Notice(t("Error: Same Side"));
       return false;
     }
     if (!settings.bindings)
       settings.bindings = [];
     if (settings.bindings.some((b) => b.masterId === this.masterId)) {
-      new import_obsidian17.Notice(t("Error: Master ID already bound"));
+      new import_obsidian21.Notice(t("Error: Master ID already bound"));
       return false;
     }
     const newBinding = {
@@ -4855,40 +5659,6 @@ function renderSidebarSettings(containerEl, manager, refresh) {
       renderSidebarTabsSettings(contentEl, manager, refresh);
     }
   );
-}
-function createToggledSubSection(refresh, containerEl, key, isEnabled, onToggle, renderBody) {
-  const title = t(key);
-  if ("field" in containerEl) {
-    const group = containerEl.section(key, false);
-    group.field(
-      key,
-      void 0,
-      { type: "toggle" },
-      isEnabled,
-      async (value) => {
-        await onToggle(value);
-        refresh();
-      }
-    );
-    if (isEnabled())
-      renderBody(group);
-    return;
-  }
-  const details = containerEl.createEl("details", { cls: "assistant-module-frame" });
-  const summary = details.createEl("summary", { cls: "assistant-settings-section-header" });
-  const titleEl = summary.createEl("span");
-  titleEl.innerText = title;
-  const toggleContainer = summary.createEl("span");
-  toggleContainer.addEventListener("click", (e) => e.stopPropagation());
-  new import_obsidian18.ToggleComponent(toggleContainer).setValue(isEnabled()).onChange((value) => {
-    handleChange(() => onToggle(value));
-  });
-  const content = details.createEl("div");
-  if (isEnabled()) {
-    renderBody(content);
-  } else {
-    content.createEl("div", { text: t("Feature is disabled."), cls: "setting-item-description" });
-  }
 }
 function renderAutoHideSettings(containerEl, manager) {
   const plugin = manager.plugin;
@@ -5072,15 +5842,15 @@ function renderRibbonRow(container, el, manager, allElements) {
   nameContainer.createEl("span", { text: el.name || el.id });
   const visBtn = rowEntry.createEl("span", { cls: "statusbar-organizer-row-visibility" });
   visBtn.style.cursor = "pointer";
-  (0, import_obsidian18.setIcon)(visBtn, el.visible ? "eye" : "eye-off");
+  (0, import_obsidian22.setIcon)(visBtn, el.visible ? "eye" : "eye-off");
   visBtn.addEventListener("click", observe(async () => {
     await manager.ribbonFeature.toggleVisibility(el.id);
     if (manager.plugin.settings.mySideBar.ribbon.elements[el.id].visible) {
       rowEntry.removeClass("statusbar-organizer-row-hidden");
-      (0, import_obsidian18.setIcon)(visBtn, "eye");
+      (0, import_obsidian22.setIcon)(visBtn, "eye");
     } else {
       rowEntry.addClass("statusbar-organizer-row-hidden");
-      (0, import_obsidian18.setIcon)(visBtn, "eye-off");
+      (0, import_obsidian22.setIcon)(visBtn, "eye-off");
     }
   }));
 }
@@ -5237,7 +6007,7 @@ function renderTabRow(container, el, manager) {
   info.createEl("div", { cls: "setting-item-name", text: displayName });
   const control = row.createEl("div", { cls: "setting-item-control" });
   if (binding) {
-    new import_obsidian18.ButtonComponent(control).setButtonText(t("Unbind")).setWarning().onClick(observe(async () => {
+    new import_obsidian22.ButtonComponent(control).setButtonText(t("Unbind")).setWarning().onClick(observe(async () => {
       const index = bindings.indexOf(binding);
       if (index > -1) {
         const master = settings.elements[binding.masterId];
@@ -5259,7 +6029,7 @@ function renderTabRow(container, el, manager) {
       }
     }));
   } else {
-    new import_obsidian18.DropdownComponent(control).addOption("left", t("Left Sidebar")).addOption("right", t("Right Sidebar")).addOption("hidden", t("Hidden")).setValue(el.visible ? el.side : "hidden").onChange(observe(async (value) => {
+    new import_obsidian22.DropdownComponent(control).addOption("left", t("Left Sidebar")).addOption("right", t("Right Sidebar")).addOption("hidden", t("Hidden")).setValue(el.visible ? el.side : "hidden").onChange(observe(async (value) => {
       if (value === "hidden") {
         await manager.tabsFeature.updateTab(el.id, { visible: false });
       } else {
@@ -5326,7 +6096,7 @@ function handleTabDrag(e, row, el, manager, container) {
 }
 
 // src/main.ts
-var AssistantPlugin = class extends import_obsidian19.Plugin {
+var AssistantPlugin = class extends import_obsidian23.Plugin {
   constructor() {
     super(...arguments);
     this.settingsWriter = settingsWriter(this, () => this.settings, (data) => this.saveData(data));
@@ -5336,13 +6106,14 @@ var AssistantPlugin = class extends import_obsidian19.Plugin {
     console.log(t("Loading Workspace Assistant..."));
     console.log(t("Loading Settings..."));
     await this.loadSettings();
-    this.foldersManager = new FoldersManager(this.app, this);
+    this.filesManager = new FilesManager(this.app, this);
     this.pluginsManager = new PluginsManager(this.app, this);
     this.statusBarManager = new StatusBarManager(this.app, this);
     this.snippetsManager = new SnippetsManager(this.app, this);
     this.sidebarManager = new SidebarManager(this.app, this);
-    if (this.settings.myFolders.enabled)
-      await this.foldersManager.onload();
+    await this.filesManager.initialize();
+    if (this.settings.myFiles.enabled)
+      await this.filesManager.onload();
     if (this.settings.myPlugins.enabled)
       await this.pluginsManager.onload();
     if (this.settings.myStatusBar.enabled)
@@ -5355,8 +6126,9 @@ var AssistantPlugin = class extends import_obsidian19.Plugin {
       id: "toggle-attachment-folders",
       name: t("Toggle visibility of hidden folders"),
       callback: () => {
-        if (this.settings.myFolders.enabled)
-          handleChange(() => this.foldersManager.toggleFunctionality());
+        if (this.settings.myFiles.enabled && this.settings.myFiles.hideFolders.enabled) {
+          handleChange(() => this.filesManager.hideFolders.toggleFunctionality());
+        }
       }
     });
     this.addCommand({
@@ -5383,7 +6155,7 @@ var AssistantPlugin = class extends import_obsidian19.Plugin {
     var _a, _b, _c, _d, _e;
     void this.settingsWriter.stop().catch(reportApplyError);
     console.log(t("Unloading Workspace Assistant..."));
-    (_a = this.foldersManager) == null ? void 0 : _a.onunload();
+    (_a = this.filesManager) == null ? void 0 : _a.dispose();
     (_b = this.pluginsManager) == null ? void 0 : _b.onunload();
     (_c = this.statusBarManager) == null ? void 0 : _c.onunload();
     (_d = this.snippetsManager) == null ? void 0 : _d.onunload();
@@ -5420,11 +6192,11 @@ var AssistantSettingsTab = class extends SearchableTab {
   renderSections(containerEl) {
     this.addPluginSection(
       containerEl,
-      "My Folders",
-      () => this.plugin.settings.myFolders.enabled,
-      moduleToggle(this.plugin, () => this.plugin.settings.myFolders, this.plugin.foldersManager),
+      "My Files",
+      () => this.plugin.settings.myFiles.enabled,
+      moduleToggle(this.plugin, () => this.plugin.settings.myFiles, this.plugin.filesManager),
       (el) => {
-        renderFoldersSettings(el, this.plugin.foldersManager);
+        renderFilesSettings(el, this.plugin.filesManager, () => this.refreshSettings());
       }
     );
     this.addPluginSection(
@@ -5480,7 +6252,7 @@ var AssistantSettingsTab = class extends SearchableTab {
     if ("page" in containerEl) {
       const section = containerEl.group(containerEl.page(key), key);
       const aliases = {
-        "My Folders": [t("Folders to hide"), "exclude"],
+        "My Files": [t("Folders to hide"), t("Recent files"), "exclude", "recent"],
         "My Plugins": [t("Default startup type for new plugins"), "delay"],
         "My Snippets": ["CSS", t("CSS snippet template")],
         "My SideBar": [t("Auto Hide"), t("Sidebar Tabs"), t("Ribbon Buttons")]
@@ -5507,7 +6279,7 @@ var AssistantSettingsTab = class extends SearchableTab {
     titleContainer.createEl("strong", { text: title });
     const toggleContainer = summary.createEl("div");
     toggleContainer.onclick = (e) => e.stopPropagation();
-    const toggleSetting = new import_obsidian19.Setting(toggleContainer).addToggle(
+    const toggleSetting = new import_obsidian23.Setting(toggleContainer).addToggle(
       (toggle) => toggle.setValue(isEnabled()).onChange(observe(async (value) => {
         await onToggle(value);
         this.display();

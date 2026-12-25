@@ -3,7 +3,7 @@ import type AssistantPlugin from "../../main";
 type Module = {
     onload(): void | Promise<void>;
     onunload(): void;
-    syncFeatures?(): Promise<void>;
+    syncFeatures?(): void | Promise<void>;
 };
 
 // A refreshed settings page can replace all its closures while a module is starting.

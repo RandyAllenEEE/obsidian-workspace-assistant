@@ -2,8 +2,8 @@ import { moduleToggle } from "./utils/settings/module-toggle";
 import { handleChange, observe, settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
 import { App, Plugin, Setting } from "obsidian";
 import { AssistantSettings, normalizeSettings } from "./settings";
-import { FoldersManager } from "./folders/manager";
-import { renderFoldersSettings } from "./folders/settings-ui";
+import { FilesManager } from "./files/manager";
+import { renderFilesSettings } from "./files/settings-ui";
 import { StatusBarManager } from "./statusbar/manager";
 import { renderStatusBarSettings } from "./statusbar/settings-ui";
 import { PluginsManager } from "./plugins/manager";
@@ -23,7 +23,7 @@ import { createSettingsList } from "./settings-list";
 export default class AssistantPlugin extends Plugin {
     readonly settingsWriter = settingsWriter(this, () => this.settings, data => this.saveData(data));
     settings: AssistantSettings;
-    foldersManager: FoldersManager;
+    filesManager: FilesManager;
     pluginsManager: PluginsManager;
     statusBarManager: StatusBarManager;
     snippetsManager: SnippetsManager;
@@ -36,14 +36,16 @@ export default class AssistantPlugin extends Plugin {
         await this.loadSettings();
 
         // Initialize Managers
-        this.foldersManager = new FoldersManager(this.app, this);
+        this.filesManager = new FilesManager(this.app, this);
         this.pluginsManager = new PluginsManager(this.app, this);
         this.statusBarManager = new StatusBarManager(this.app, this);
         this.snippetsManager = new SnippetsManager(this.app, this);
         this.sidebarManager = new SidebarManager(this.app, this);
 
+        await this.filesManager.initialize();
+
         // Load modules if enabled
-        if (this.settings.myFolders.enabled) await this.foldersManager.onload();
+        if (this.settings.myFiles.enabled) await this.filesManager.onload();
         if (this.settings.myPlugins.enabled) await this.pluginsManager.onload();
         if (this.settings.myStatusBar.enabled) await this.statusBarManager.onload();
         if (this.settings.mySnippets.enabled) await this.snippetsManager.onload();
@@ -56,7 +58,9 @@ export default class AssistantPlugin extends Plugin {
             id: "toggle-attachment-folders",
             name: t("Toggle visibility of hidden folders"),
             callback: () => {
-                if (this.settings.myFolders.enabled) handleChange(() => this.foldersManager.toggleFunctionality());
+                if (this.settings.myFiles.enabled && this.settings.myFiles.hideFolders.enabled) {
+                    handleChange(() => this.filesManager.hideFolders.toggleFunctionality());
+                }
             }
         });
 
@@ -84,7 +88,7 @@ export default class AssistantPlugin extends Plugin {
     onunload() {
         void this.settingsWriter.stop().catch(reportApplyError);
         console.log(t("Unloading Workspace Assistant..."));
-        this.foldersManager?.onunload();
+        this.filesManager?.dispose();
         this.pluginsManager?.onunload();
         this.statusBarManager?.onunload();
         this.snippetsManager?.onunload();
@@ -125,14 +129,14 @@ class AssistantSettingsTab extends SearchableTab {
         this.renderSections(containerEl);
     }
     private renderSections(containerEl: HTMLElement | SettingsTree) {
-        // MyFolders Section
+        // MyFiles Section
         this.addPluginSection(
             containerEl,
-            "My Folders",
-            () => this.plugin.settings.myFolders.enabled,
-            moduleToggle(this.plugin, () => this.plugin.settings.myFolders, this.plugin.foldersManager),
+            "My Files",
+            () => this.plugin.settings.myFiles.enabled,
+            moduleToggle(this.plugin, () => this.plugin.settings.myFiles, this.plugin.filesManager),
             (el) => {
-                renderFoldersSettings(el, this.plugin.foldersManager);
+                renderFilesSettings(el, this.plugin.filesManager, () => this.refreshSettings());
             }
         );
 
@@ -203,7 +207,7 @@ class AssistantSettingsTab extends SearchableTab {
         if ("page" in containerEl) {
             const section = containerEl.group(containerEl.page(key), key);
             const aliases: Record<string, string[]> = {
-                "My Folders": [t("Folders to hide"), "exclude"],
+                "My Files": [t("Folders to hide"), t("Recent files"), "exclude", "recent"],
                 "My Plugins": [t("Default startup type for new plugins"), "delay"],
                 "My Snippets": ["CSS", t("CSS snippet template")],
                 "My SideBar": [t("Auto Hide"), t("Sidebar Tabs"), t("Ribbon Buttons")]

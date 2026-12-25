@@ -1,23 +1,13 @@
+import { createDefaultFilesSettings, normalizeFilesSettings, type MyFilesSettings } from "./files/types";
 import { StatusBarElementStatus } from './statusbar/types';
 import { RibbonElement } from "./sidebar/types";
 
 export interface AssistantSettings {
     myPlugins: MyPluginsSettings;
-    myFolders: MyFoldersSettings;
+    myFiles: MyFilesSettings;
     mySideBar: MySideBarSettings;
     myStatusBar: MyStatusBarSettings;
     mySnippets: MySnippetsSettings;
-}
-
-// MyFolders Settings
-export interface MyFoldersSettings {
-    enabled: boolean;
-    areFoldersHidden: boolean;
-    matchCaseInsensitive: boolean;
-    addHiddenFoldersToObsidianIgnoreList: boolean;
-    hideBottomStatusBarIndicatorText: boolean;
-    enableCompatQuickExplorer: boolean;
-    attachmentFolderNames: string[];
 }
 
 export enum LoadingMethod {
@@ -180,18 +170,6 @@ function normalizePluginSettings(input: unknown): PluginSettings | null {
         : null;
 }
 
-export function createDefaultFoldersSettings(): MyFoldersSettings {
-    return {
-        enabled: true,
-        areFoldersHidden: true,
-        matchCaseInsensitive: true,
-        addHiddenFoldersToObsidianIgnoreList: false,
-        hideBottomStatusBarIndicatorText: false,
-        enableCompatQuickExplorer: false,
-        attachmentFolderNames: ["attachments"],
-    };
-}
-
 export function createDefaultDeviceSettings(): DeviceSettings {
     return {
         shortDelaySeconds: 5,
@@ -267,14 +245,14 @@ export function createDefaultSideBarSettings(): MySideBarSettings {
 export function createDefaultSettings(): AssistantSettings {
     return {
         myPlugins: createDefaultPluginsSettings(),
-        myFolders: createDefaultFoldersSettings(),
+        myFiles: createDefaultFilesSettings(),
         mySideBar: createDefaultSideBarSettings(),
         myStatusBar: createDefaultStatusBarSettings(),
         mySnippets: createDefaultSnippetsSettings(),
     };
 }
 
-export const DEFAULT_MY_FOLDERS_SETTINGS = createDefaultFoldersSettings();
+export const DEFAULT_MY_FILES_SETTINGS = createDefaultFilesSettings();
 export const DEFAULT_DEVICE_SETTINGS = createDefaultDeviceSettings();
 export const DEFAULT_MY_PLUGINS_SETTINGS = createDefaultPluginsSettings();
 export const DEFAULT_STATUS_BAR_SETTINGS = createDefaultStatusBarSettings();
@@ -319,16 +297,12 @@ function normalizeDeviceSettings(input?: Partial<DeviceSettings> | unknown): Dev
 export function normalizeSettings(loadedData?: Partial<AssistantSettings> | null): AssistantSettings {
     const data = isRecord(loadedData) ? migrateSettingsData(deepClone(loadedData)) : {};
     const settings = createDefaultSettings();
-    const myFolders = recordOrEmpty(data.myFolders);
     const myPlugins = recordOrEmpty(data.myPlugins);
     const myStatusBar = recordOrEmpty(data.myStatusBar);
     const mySnippets = recordOrEmpty(data.mySnippets);
     const mySideBar = recordOrEmpty(data.mySideBar);
 
-    settings.myFolders = Object.assign(settings.myFolders, myFolders);
-    if (!Array.isArray(settings.myFolders.attachmentFolderNames)) {
-        settings.myFolders.attachmentFolderNames = createDefaultFoldersSettings().attachmentFolderNames;
-    }
+    settings.myFiles = normalizeFilesSettings(data.myFiles);
 
     settings.myPlugins = Object.assign(settings.myPlugins, myPlugins);
     settings.myPlugins.desktop = normalizeDeviceSettings(myPlugins.desktop);

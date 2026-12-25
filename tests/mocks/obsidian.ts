@@ -25,6 +25,23 @@ export class App {
     vault: any;
 }
 
+export const normalizePath = (path: string) => path.replace(/\\/g, "/");
+export const Keymap = { isModEvent: (event: MouseEvent) => event.ctrlKey || event.metaKey ? "tab" : false };
+export const setTooltip = (el: HTMLElement, text: string) => { el.title = text; };
+
+export class TFile {
+    constructor(public path: string) {}
+    get name() { return this.path.split("/").pop()!; }
+    get basename() { return this.name.replace(/\.[^.]+$/, ""); }
+    get extension() { return this.name.split(".").pop(); }
+}
+
+export class ItemView {
+    contentEl = document.createElement("div");
+    app: any;
+    constructor(public leaf: WorkspaceLeaf) { this.app = leaf.app; }
+}
+
 export class Plugin {
     app: any;
     manifest = { id: "obsidian-workspace-assistant" };

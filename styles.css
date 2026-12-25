@@ -524,3 +524,89 @@ MYSNIPPETS SUPPORT
 .workspace-native-list {
   margin-block-start: var(--size-4-3);
 }
+
+/* My Files · Recent files */
+.workspace-leaf-content[data-type="recent-files"] .view-content.wa-recent {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.wa-recent-switch {
+    display: flex;
+    flex: none;
+    gap: var(--size-2-1);
+    margin: var(--size-4-2) var(--size-4-3) var(--size-4-1);
+    padding: var(--size-2-1);
+    background: var(--background-modifier-hover);
+    border-radius: var(--radius-m);
+}
+
+.wa-recent-switch button {
+    flex: 1 1 0;
+    min-width: 0;
+    height: auto;
+    padding: var(--size-4-1) var(--size-4-2);
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--font-ui-smaller);
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wa-recent-switch button[aria-pressed="true"] {
+    color: var(--text-normal);
+    font-weight: var(--font-medium);
+    background: var(--background-primary);
+    box-shadow: var(--input-shadow);
+}
+
+.wa-recent-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--size-4-1) var(--size-4-3) var(--size-4-2);
+}
+
+.wa-recent-empty {
+    padding: var(--size-4-3) 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.wa-recent-row {
+    position: relative;
+}
+
+.wa-recent-row .nav-file-title {
+    padding-inline-start: var(--size-4-2);
+    padding-inline-end: 28px;
+    margin-inline-start: 0;
+    width: 100%;
+}
+
+.wa-recent-row .nav-file-title-content {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wa-recent-row .wa-recent-remove {
+    position: absolute;
+    inset-inline-end: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: var(--size-2-2);
+    opacity: 0;
+    --icon-size: var(--icon-xs);
+}
+
+.wa-recent-row:hover .wa-recent-remove,
+.wa-recent-row:focus-within .wa-recent-remove,
+.is-mobile .wa-recent-row .wa-recent-remove {
+    opacity: 1;
+}

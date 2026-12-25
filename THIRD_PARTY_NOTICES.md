@@ -14,7 +14,8 @@ modified upstream material retains its notices and terms.
 | --- | --- | --- |
 | [Status Bar Organizer](https://github.com/Opisek/obsidian-statusbar-organizer) by Kacper Darowski | `src/statusbar/` and associated styles | [GPL-3.0](LICENSE) |
 | [MySnippets](https://github.com/chetachiezikeuzor/MySnippets-Plugin) by chetachiezikeuzor and contributors | `src/snippets/` and associated styles | [MPL-2.0](licenses/MySnippets-MPL-2.0.txt) |
-| [Hide Folders](https://github.com/JonasDoesThings/obsidian-hide-folders) by Jonas Lorenz | `src/folders/` | [MIT](licenses/Hide-Folders-MIT.txt) |
+| [Hide Folders](https://github.com/JonasDoesThings/obsidian-hide-folders) by Jonas Lorenz | `src/files/features/hide-folders/` | [MIT](licenses/Hide-Folders-MIT.txt) |
+| [Recent Files 1.7.10](https://github.com/tgrosinger/recent-files-obsidian/tree/1.7.10) by Tony Grosinger | `src/files/features/recent-files/` and related styles, adapted December 2026 for separate opened and edited lists, storage, localization and sidebar integration | [GPL-3.0](LICENSE) |
 | [Lazy Plugin Loader](https://github.com/alangrainger/obsidian-lazy-plugins) by Alan Grainger and contributors | `src/plugins/` | [MIT](licenses/Lazy-Plugin-Loader-MIT.txt) |
 | [Quick Peek Sidebar](https://github.com/bwya77/obsidian-quick-peek-sidebar) by Bradley Wyatt | Sidebar auto-hide and hover behavior | [MIT](licenses/Quick-Peek-Sidebar-MIT.txt) |
 

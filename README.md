@@ -2,9 +2,9 @@
 
 An all-in-one assistant plugin that integrates multiple powerful Obsidian plugins into a unified, modular system. Workspace Assistant combines the functionality of popular plugins while adding improvements in architecture, internationalization, and user experience.
 
-## What's New in v3.0.0
+## What's New in v3.1.0
 
-Search for Workspace Assistant options by localized label or English keyword in Obsidian 1.13 and later. Earlier versions retain the existing settings page. Module switches, sidebar behavior and device preferences use the same configuration as before.
+My Files brings folder visibility and two independent recent file lists together. Switch between opened and edited files inside a single sidebar view. Each history can be switched off separately.
 
 ## 🌟 Features
 
@@ -18,13 +18,16 @@ Manage your CSS snippets with ease through a convenient status bar menu.
 - Reload snippets without restarting Obsidian
 - Glass menu effect option
 
-### 📁 MyFolders - Folder Visibility Manager
+### 📁 MyFiles - Folder visibility and recent files
 Hide and show folders in your file explorer to reduce visual clutter.
 - Hide specific folders by name
 - Support for exact match, `startsWith::`, and `endsWith::` patterns
 - Case-insensitive matching option
 - Add hidden folders to Obsidian's exclusion list
 - Compatible with quick-explorer plugin
+- Track recently opened files and recently edited Markdown notes independently
+- Exclude paths, frontmatter tags or bookmarked files from both lists
+- Open, preview, drag and remove files from the list without modifying the notes
 
 ### ⚡ MyPlugins - Lazy Plugin Loader  
 Optimize Obsidian's startup time by delaying plugin loading.
@@ -55,6 +58,8 @@ Complete control over your Obsidian sidebars, tabs, and ribbons.
 ## 📦 Installation
 
 ### From a GitHub Release
+
+**Upgrading to 3.1.0**. Back up your settings and disable the standalone Recent Files plugin, including in My Plugins. Both use the same `recent-files` view ID. The folder settings now live in `myFiles.hideFolders`. Existing `myFolders` values and standalone history are not imported automatically.
 
 1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/RandyAllenEEE/obsidian-workspace-assistant/releases/latest).
 2. Copy the files to `.obsidian/plugins/obsidian-workspace-assistant/` in your vault.
@@ -118,9 +123,12 @@ Each module can be independently enabled or disabled in the plugin settings:
 - Click the CSS snippet icon in the status bar
 - Use command palette: "Open snippets in status bar" or "Create new CSS snippet"
 
-#### MyFolders
+#### MyFiles
 - Configure folders to hide in settings
-- Click the ribbon icon or use command: "Toggle visibility of hidden folders"
+- Click the ribbon icon or use the **Toggle visibility of hidden folders** command.
+- Use the **Open recent files** command to show the list or pair it with File Explorer in My SideBar. When both histories are active the switch appears inside the view. Turning off both hides the view and retains its binding.
+- Each list keeps 50 entries by default. Exclusions use one regular expression per line. Folder visibility is independent. Right-click a row to clear the current list or clear both in settings.
+- The plugin saves vault-relative paths and the last chosen list to `recent-files.json` in the plugin directory. Sync tools may copy this file. Concurrent histories from multiple devices are not merged.
 
 #### MyPlugins
 - Configure plugin loading modes in settings
@@ -165,6 +173,9 @@ Workspace Assistant integrates and enhances the work of several amazing plugin d
 
 5. **[Bradley Wyatt](https://github.com/bwya77)** - Creator of [Obsidian Quick Peek Sidebar](https://github.com/bwya77/obsidian-quick-peek-sidebar)
    - Original sidebar auto-hide and hover interaction logic
+
+6. **[Tony Grosinger](https://github.com/tgrosinger)** - Creator of [Recent Files](https://github.com/tgrosinger/recent-files-obsidian)
+   - Original recent files view and interactions
 
 ---
 

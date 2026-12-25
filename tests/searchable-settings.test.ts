@@ -11,7 +11,7 @@ vi.mock("obsidian", () => ({
 }));
 
 test("the app language takes precedence over the regional locale", () => {
-    expect(t("My Folders")).toBe("我的文件夹");
+    expect(t("My Files")).toBe("我的文件");
 });
 
 test("indexes translated labels before rendering and routes edits through the owning binding", async () => {

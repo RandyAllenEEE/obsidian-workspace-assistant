@@ -1,5 +1,5 @@
 import { handleChange } from "./utils/settings/lifecycle";
-import { Setting } from "obsidian";
+import { Setting, ToggleComponent } from "obsidian";
 import type { Control, Value, Fields } from "./searchable-settings";
 import { t } from "./i18n/helpers";
 
@@ -68,4 +68,56 @@ export function rows(target: Target) {
             });
         }
     };
+}
+
+export function createToggledSubSection(
+    refresh: () => void,
+    containerEl: Target,
+    key: string,
+    isEnabled: () => boolean,
+    onToggle: (enabled: boolean) => Promise<void>,
+    renderBody: (el: Target) => void
+) {
+    const title = t(key);
+    if ("field" in containerEl) {
+        const group = containerEl.section(key, false);
+        group.field(
+            key,
+            undefined,
+            { type: "toggle" },
+            isEnabled,
+            async (value) => {
+                await onToggle(value);
+                refresh();
+            }
+        );
+        if (isEnabled()) renderBody(group);
+        return;
+    }
+    const details = containerEl.createEl("details", { cls: "assistant-module-frame" });
+
+    const summary = details.createEl("summary", { cls: "assistant-settings-section-header" });
+
+    const titleEl = summary.createEl("span");
+    titleEl.innerText = title;
+
+    // Toggle
+    const toggleContainer = summary.createEl("span");
+    toggleContainer.addEventListener("click", (e) => e.stopPropagation());
+
+    new ToggleComponent(toggleContainer).setValue(isEnabled()).onChange((value) => {
+        handleChange(async () => {
+            await onToggle(value);
+            content.empty();
+            renderContent();
+        });
+    });
+
+    const content = details.createEl("div");
+
+    function renderContent() {
+        if (isEnabled()) renderBody(content);
+        else content.createEl("div", { text: t("Feature is disabled."), cls: "setting-item-description" });
+    }
+    renderContent();
 }

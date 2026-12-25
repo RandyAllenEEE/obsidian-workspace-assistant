@@ -53,7 +53,8 @@ export class SidebarTabsFeature {
     private appliedRefreshId = 0;
     private loadGeneration = 0;
 
-    constructor(app: App, plugin: AssistantPlugin, onLayoutApplied?: () => void | Promise<void>) {
+    constructor(app: App, plugin: AssistantPlugin, onLayoutApplied?: () => void | Promise<void>,
+                private readonly available: (id: string) => boolean = () => true) {
         this.app = app;
         this.plugin = plugin;
         this.onLayoutApplied = onLayoutApplied;
@@ -200,7 +201,7 @@ export class SidebarTabsFeature {
         const settings = this.plugin.settings.mySideBar.tabs;
         if (!this.isLoaded || !settings.enabled) return;
 
-        const elements = Object.values(settings.elements);
+        const elements = Object.values(settings.elements).filter(element => this.available(element.id));
         const leftItems = elements.filter(e => e.side === 'left' && e.visible).sort((a, b) => a.order - b.order);
         const rightItems = elements.filter(e => e.side === 'right' && e.visible).sort((a, b) => a.order - b.order);
 
@@ -271,6 +272,7 @@ export class SidebarTabsFeature {
     async openInSplit(items: SidebarTabElement[], side: 'left' | 'right', viewStates: { [id: string]: any }) {
         for (const item of items) {
             if (!this.isLoaded || !this.plugin.settings.mySideBar.tabs.enabled) return;
+            if (!this.available(item.id)) continue;
             const leaf = side === 'left'
                 ? this.app.workspace.getLeftLeaf(false)
                 : this.app.workspace.getRightLeaf(false);

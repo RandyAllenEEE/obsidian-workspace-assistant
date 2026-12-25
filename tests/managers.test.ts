@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Platform } from "obsidian";
-import { FoldersManager } from "../src/folders/manager";
+import { HideFoldersFeature } from "../src/files/features/hide-folders/manager";
 import { PluginsManager } from "../src/plugins/manager";
 import { RibbonFeature } from "../src/sidebar/features/ribbon";
 import { ContextualSplitFeature } from "../src/sidebar/features/contextual-split";
@@ -207,7 +207,7 @@ describe("manager stability behavior", () => {
         vi.useFakeTimers();
         const plugin = createPlugin();
         const app = { workspace: createWorkspace(), vault: createVault() };
-        const manager = new FoldersManager(app as any, plugin as any);
+        const manager = new HideFoldersFeature(app as any, plugin as any);
 
         await manager.onload();
         const folder = document.createElement("div");
@@ -795,6 +795,30 @@ describe("manager stability behavior", () => {
         await flushAll();
         expect(harness.createLeafBySplit).toHaveBeenCalledTimes(1);
 
+        feature.onunload();
+    });
+
+    it("suspends an unavailable view without discarding its binding or reopening it on layout changes", async () => {
+        const plugin = createPlugin();
+        const binding = { masterId: "search", slaveId: "recent-files", splitRatio: 24 };
+        plugin.settings.mySideBar.tabs.bindings = [binding];
+        const harness = createContextualSplitHarness();
+        let enabled = true;
+        const feature = new ContextualSplitFeature({ workspace: harness.workspace } as any, plugin as any,
+            id => id !== "recent-files" || enabled);
+        feature.onload();
+        await flushAll();
+        expect(harness.liveLeaves("recent-files")).toHaveLength(1);
+        enabled = false;
+        await feature.checkActiveBindingValidity();
+        await feature.handleActiveLeaf(harness.masterLeaf);
+        expect(harness.liveLeaves("recent-files")).toHaveLength(0);
+        expect(harness.masterParent.setDimension).toHaveBeenCalledWith(76);
+        enabled = true;
+        await feature.checkActiveBindingValidity();
+        expect(harness.liveLeaves("recent-files")).toHaveLength(1);
+        expect(harness.liveLeaves("recent-files")[0].parent.setDimension).toHaveBeenCalledWith(24);
+        expect(plugin.settings.mySideBar.tabs.bindings).toEqual([binding]);
         feature.onunload();
     });
 

@@ -1,10 +1,10 @@
-import { handleChange } from "../utils/settings/lifecycle";
+import { handleChange } from "../../../utils/settings/lifecycle";
 import { App, debounce, EventRef, setIcon } from "obsidian";
-import AssistantPlugin from "../main";
-import { MyFoldersSettings } from "../settings";
+import AssistantPlugin from "../../../main";
+import { HideFoldersSettings } from "../../types";
 import { CompatQuickExplorer, getFolderNameWithoutPrefix } from "./compat";
-import { t } from "../i18n/helpers";
-import { LifecycleScope } from "../utils/lifecycle";
+import { t } from "../../../i18n/helpers";
+import { LifecycleScope } from "../../../utils/lifecycle";
 
 type FolderStyleSnapshot = {
     height: string;
@@ -23,7 +23,7 @@ function escapeCssAttributeValue(value: string) {
         .replace(/\f/g, "\\C ");
 }
 
-export class FoldersManager {
+export class HideFoldersFeature {
     app: App;
     plugin: AssistantPlugin;
     ribbonIconButton: HTMLElement | null = null;
@@ -40,8 +40,8 @@ export class FoldersManager {
         this.plugin = plugin;
     }
 
-    get settings(): MyFoldersSettings {
-        return this.plugin.settings.myFolders;
+    get settings(): HideFoldersSettings {
+        return this.plugin.settings.myFiles.hideFolders;
     }
 
     public processFolders = debounce(async (recheckPreviouslyHiddenFolders?: boolean) => {
@@ -218,7 +218,7 @@ export class FoldersManager {
         this.isLoaded = true;
         this.scope.reset();
 
-        console.log(t("Loading MyFolders module"));
+        console.log(t("Loading Hide Folders"));
         const loadToken = this.scope.token();
 
         // Ribbon Icon
@@ -305,7 +305,8 @@ export class FoldersManager {
     }
 
     onunload() {
-        console.log(t("Unloading MyFolders module"));
+        if (!this.isLoaded) return;
+        console.log(t("Unloading Hide Folders"));
         this.isLoaded = false;
         this.scope.dispose();
         this.renameEventRef = null;

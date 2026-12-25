@@ -1,7 +1,7 @@
-import { MyFoldersSettings } from '../settings';
+import { HideFoldersSettings } from '../../types';
 
 export interface DocumentSelectorCompatLayer {
-    getAdditionalDocumentSelectorStringForFolder?(folderName: string, pluginSettings: MyFoldersSettings): string;
+    getAdditionalDocumentSelectorStringForFolder?(folderName: string, pluginSettings: HideFoldersSettings): string;
     shouldMutationRecordTriggerFolderReProcessing?(record: MutationRecord): boolean;
 }
 
@@ -19,7 +19,7 @@ export function getFolderNameWithoutPrefix(folderName: string) {
  * Compatibility for https://github.com/pjeby/quick-explorer/
  */
 export const CompatQuickExplorer: DocumentSelectorCompatLayer = {
-    getAdditionalDocumentSelectorStringForFolder: function (folderName: string, pluginSettings: MyFoldersSettings): string {
+    getAdditionalDocumentSelectorStringForFolder: function (folderName: string, pluginSettings: HideFoldersSettings): string {
         if (folderName.toLowerCase().startsWith("endswith::")) {
             return `.is-qe-folder[data-file-path$="${getFolderNameWithoutPrefix(folderName)}"${pluginSettings.matchCaseInsensitive ? " i" : ""}]`;
         } else if (folderName.toLowerCase().startsWith("startswith::")) {

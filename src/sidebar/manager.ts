@@ -4,6 +4,7 @@ import { AutoHideFeature } from "./features/auto-hide";
 import { RibbonFeature } from "./features/ribbon";
 import { SidebarTabsFeature } from "./features/tabs";
 import { ContextualSplitFeature } from "./features/contextual-split";
+import { RECENT_VIEW } from "../files/types";
 
 export class SidebarManager {
     app: App;
@@ -19,12 +20,29 @@ export class SidebarManager {
         this.plugin = plugin;
         this.autoHideFeature = new AutoHideFeature(app, plugin);
         this.ribbonFeature = new RibbonFeature(app, plugin);
-        this.contextualFeature = new ContextualSplitFeature(app, plugin);
+        const available = (id: string) => id !== RECENT_VIEW || plugin.filesManager.recentFiles.available;
+        this.contextualFeature = new ContextualSplitFeature(app, plugin, available);
         this.tabsFeature = new SidebarTabsFeature(
             app,
             plugin,
-            () => this.contextualFeature.checkActiveBindingValidity()
+            () => this.contextualFeature.checkActiveBindingValidity(),
+            available
         );
+    }
+
+    getMasterFor(id: string) {
+        const { tabs } = this.plugin.settings.mySideBar;
+        if (!this.isLoaded || !tabs.enabled) return;
+        const binding = tabs.bindings.find(item => item.slaveId === id);
+        if (binding) return this.app.workspace.getLeavesOfType(binding.masterId)[0];
+    }
+
+    async refreshView(id: string) {
+        const { tabs } = this.plugin.settings.mySideBar;
+        if (!this.isLoaded || !tabs.enabled) return;
+        this.contextualFeature.applyAllMasquerades();
+        if (tabs.elements[id]?.visible) await this.tabsFeature.applyLayout();
+        await this.contextualFeature.checkActiveBindingValidity();
     }
 
     async onload() {

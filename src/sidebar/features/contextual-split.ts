@@ -28,7 +28,8 @@ export class ContextualSplitFeature {
     private isLoaded = false;
     private loadGeneration = 0;
 
-    constructor(app: App, plugin: AssistantPlugin) {
+    constructor(app: App, plugin: AssistantPlugin,
+                private readonly available: (id: string) => boolean = () => true) {
         this.app = app;
         this.plugin = plugin;
     }
@@ -146,11 +147,18 @@ export class ContextualSplitFeature {
         removeOrphans(this.app.workspace.rightSplit);
     }
 
+    private canDisplay(binding: SidebarBinding) {
+        return this.available(binding.masterId) && this.available(binding.slaveId);
+    }
+
     applyAllMasquerades() {
         const bindings = this.plugin.settings.mySideBar.tabs.bindings || [];
         bindings.forEach(b => {
             const masterLeaves = this.findLeavesByType(b.masterId);
-            masterLeaves.forEach(leaf => this.applyVisualOverride(leaf, b));
+            masterLeaves.forEach(leaf => {
+                if (this.canDisplay(b)) this.applyVisualOverride(leaf, b);
+                else this.restoreVisuals(leaf, b.masterId);
+            });
         });
     }
 
@@ -186,7 +194,7 @@ export class ContextualSplitFeature {
 
         const viewType = leaf.view.getViewType();
         const binding = (this.plugin.settings.mySideBar.tabs.bindings || [])
-            .find(candidate => candidate.masterId === viewType);
+            .find(candidate => candidate.masterId === viewType && this.canDisplay(candidate));
         if (binding) {
             this.preferredMasterLeaves.set(side, { binding, leaf });
         } else if (
@@ -296,7 +304,7 @@ export class ContextualSplitFeature {
     }
 
     private findVisibleBinding(side: SidebarSide): { binding: SidebarBinding, masterLeaf: WorkspaceLeaf } | null {
-        const bindings = this.plugin.settings.mySideBar.tabs.bindings || [];
+        const bindings = (this.plugin.settings.mySideBar.tabs.bindings || []).filter(b => this.canDisplay(b));
 
         const preferred = this.preferredMasterLeaves.get(side);
         if (preferred) {
@@ -391,6 +399,7 @@ export class ContextualSplitFeature {
     ) {
         if (!this.isLoaded || generation !== this.loadGeneration) return;
 
+        if (!this.canDisplay(binding)) return;
         let slaveLeaf = this.findUniqueSlaveLeaf(binding.slaveId, side);
 
         if (!slaveLeaf) {

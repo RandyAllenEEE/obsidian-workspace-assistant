@@ -1,11 +1,11 @@
+import { createToggledSubSection } from "../setting-rows";
 import { moduleToggle } from "../utils/settings/module-toggle";
-import { observe, handleChange } from "../utils/settings/lifecycle";
+import { observe } from "../utils/settings/lifecycle";
 import { fieldsFor, settingsOf } from "../utils/settings/fields";
 import { rows, type Target } from "../setting-rows";
 import {
     Setting,
     setIcon,
-    ToggleComponent,
     DropdownComponent,
     TextComponent,
     TextAreaComponent,
@@ -80,55 +80,6 @@ export function renderSidebarSettings(containerEl: Target, manager: SidebarManag
             renderSidebarTabsSettings(contentEl, manager, refresh);
         }
     );
-}
-
-function createToggledSubSection(
-    refresh: () => void,
-    containerEl: Target,
-    key: string,
-    isEnabled: () => boolean,
-    onToggle: (enabled: boolean) => void,
-    renderBody: (el: Target) => void
-) {
-    const title = t(key);
-    if ("field" in containerEl) {
-        const group = containerEl.section(key, false);
-        group.field(
-            key,
-            undefined,
-            { type: "toggle" },
-            isEnabled,
-            async (value) => {
-                await onToggle(value);
-                refresh();
-            }
-        );
-        if (isEnabled()) renderBody(group);
-        return;
-    }
-    const details = containerEl.createEl("details", { cls: "assistant-module-frame" });
-    // Keep closed by default
-
-    const summary = details.createEl("summary", { cls: "assistant-settings-section-header" });
-
-    const titleEl = summary.createEl("span");
-    titleEl.innerText = title;
-
-    // Toggle
-    const toggleContainer = summary.createEl("span");
-    toggleContainer.addEventListener("click", (e) => e.stopPropagation());
-
-    new ToggleComponent(toggleContainer).setValue(isEnabled()).onChange((value) => {
-        handleChange(() => onToggle(value));
-    });
-
-    const content = details.createEl("div");
-
-    if (isEnabled()) {
-        renderBody(content);
-    } else {
-        content.createEl("div", { text: t("Feature is disabled."), cls: "setting-item-description" });
-    }
 }
 
 function renderAutoHideSettings(containerEl: Target, manager: SidebarManager) {

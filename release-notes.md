@@ -1,5 +1,12 @@
 # Release notes
 
+## 3.1.0
+
+- My Files combines Hide Folders and Recent Files with separate switches and filters.
+- Track opened and edited files independently. A switch appears when both lists are enabled.
+- Keep recent paths in `recent-files.json` and pair the view with File Explorer through My SideBar.
+- Disable the standalone Recent Files plugin before upgrading. Back up your settings. The `myFolders` key has moved to `myFiles.hideFolders` without automatic migration.
+
 ## 3.0.0
 
 - Find folder, plugin, sidebar, status bar and CSS snippet controls through native settings search.
