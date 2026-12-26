@@ -1,5 +1,8 @@
 export default {
     // General
+    "Enter a non-negative integer.": "请输入非负整数。",
+    "Enter a non-negative delay.": "请输入非负延迟时间。",
+
     "Feature is disabled.": "功能已禁用。",
     "Workspace Assistant Settings": "Workspace Assistant 设置",
 

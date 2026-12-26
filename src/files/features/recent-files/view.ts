@@ -1,3 +1,4 @@
+import { ButtonComponent } from "obsidian";
 // Based on Recent Files 1.7.10 by Tony Grosinger (GPL-3.0).
 // Adapted for Workspace Assistant in December 2026. See THIRD_PARTY_NOTICES.md.
 import { ItemView, Keymap, Menu, Notice, setIcon, setTooltip, type TFile, type WorkspaceLeaf } from "obsidian";
@@ -61,9 +62,8 @@ export class RecentFilesView extends ItemView {
             buttons.setAttribute("role", "group");
             buttons.setAttribute("aria-label", t("Recent files"));
             for (const id of ["opened", "edited"] as const) {
-                const button = buttons.createEl("button", {
-                    text: t(id === "opened" ? "Recently opened" : "Recently edited")
-                });
+                const button = new ButtonComponent(buttons)
+                    .setButtonText(t(id === "opened" ? "Recently opened" : "Recently edited")).buttonEl;
                 button.type = "button";
                 button.dataset.list = id;
                 button.setAttribute("aria-pressed", String(id === list));
@@ -143,7 +143,7 @@ export class RecentFilesView extends ItemView {
             };
         }
 
-        const remove = row.createEl("button", { cls: "clickable-icon wa-recent-remove" });
+        const remove = new ButtonComponent(row).setClass("clickable-icon").setClass("wa-recent-remove").buttonEl;
         remove.type = "button";
         remove.setAttribute("aria-label", t("Remove from list"));
         setIcon(remove, "x");

@@ -108,17 +108,22 @@ export class StatusBarManager {
      * Merge information about status bar elements based on
      * the saved settings and the state of the actual status bar.
      */
-    async consolidateSettingsAndElements(persistDiscovery = true): Promise<{
-        rows: StatusBarElement[],
-        barStatus: BarStatus,
-        existsStatus: ExistsStatus
-    }> {
+    async consolidateSettingsAndElements(persistDiscovery = true) {
+        const snapshot = this.getSnapshot();
+        if (persistDiscovery && this.statusBar) {
+            if (snapshot.foundNewElement) await this.saveStatus(snapshot.barStatus);
+            this.spooler?.spoolFix(0);
+        }
+        return snapshot;
+    }
+
+    getSnapshot() {
         // Initialize status from settings
         const loadedElementStatus: { [key: string]: StatusBarElementStatus } = this.settings.status || {};
 
         // Aggregate all HTML status bar elements and provisionally assign them default status
         if (!this.statusBar) {
-            return { rows: [], barStatus: {}, existsStatus: {} };
+            return { rows: [] as StatusBarElement[], barStatus: {} as BarStatus, existsStatus: {} as ExistsStatus, foundNewElement: false };
         }
 
         const unorderedStatusBarElements = getStatusBarElements(this.statusBar);
@@ -163,23 +168,8 @@ export class StatusBarManager {
             });
 
         // Generate menu entries with correct order of elements
-        const rows: StatusBarElement[] = unorderedStatusBarElements
-            .concat(disabledStatusBarElements)
-            .map(x => [x, barStatus[x.id].position])
-            // @ts-ignore
-            .sort((a: [any, number], b: [any, number]) => a[1] - b[1])
-            // @ts-ignore
-            .map((x: [StatusBarElement, any]) => x[0]);
-
-        if (persistDiscovery) {
-            if (foundNewElement) await this.saveStatus(barStatus);
-            this.spooler?.spoolFix(0);
-        }
-
-        return {
-            rows: rows,
-            barStatus: barStatus,
-            existsStatus: existsStatus
-        }
+        const rows = unorderedStatusBarElements.concat(disabledStatusBarElements)
+            .sort((a, b) => barStatus[a.id].position - barStatus[b.id].position);
+        return { rows, barStatus, existsStatus, foundNewElement };
     }
 }

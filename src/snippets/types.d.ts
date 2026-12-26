@@ -1,17 +1,4 @@
-import { App, Menu, MenuItem } from "obsidian";
-
-export type EnhancedMenu = Menu & {
-    dom: HTMLElement;
-    items: EnhancedMenuItem[];
-    setUseNativeMenu: Function;
-};
-
-export type EnhancedMenuItem = MenuItem & {
-    dom: HTMLElement;
-    titleEl: HTMLDivElement;
-    handleEvent(event: Event): void;
-    disabled: boolean;
-};
+import type { App } from "obsidian";
 
 export type EnhancedApp = App & {
     customCss: {

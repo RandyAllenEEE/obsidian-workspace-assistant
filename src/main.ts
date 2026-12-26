@@ -1,6 +1,6 @@
 import { moduleToggle } from "./utils/settings/module-toggle";
-import { handleChange, observe, settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
-import { App, Plugin, Setting } from "obsidian";
+import { handleChange, settingsWriter, watchExit, reportApplyError } from "./utils/settings/lifecycle";
+import { App, Plugin } from "obsidian";
 import { AssistantSettings, normalizeSettings } from "./settings";
 import { FilesManager } from "./files/manager";
 import { renderFilesSettings } from "./files/settings-ui";
@@ -11,14 +11,13 @@ import { renderPluginsSettings } from "./plugins/settings-ui";
 import { SnippetsManager } from "./snippets/manager";
 import { renderSnippetsSettings } from "./snippets/settings-ui";
 import { SearchableTab, SettingsTree } from "./searchable-settings";
-import { type Target } from "./setting-rows";
+import type { Fields } from "./searchable-settings";
 import en from "./i18n/locales/en";
 import { t } from "./i18n/helpers";
 
 import { SidebarManager } from "./sidebar/manager";
 import { renderSidebarSettings } from "./sidebar/settings-ui";
 
-import { createSettingsList } from "./settings-list";
 
 export default class AssistantPlugin extends Plugin {
     readonly settingsWriter = settingsWriter(this, () => this.settings, data => this.saveData(data));
@@ -121,14 +120,7 @@ class AssistantSettingsTab extends SearchableTab {
         this.renderSections(tree);
         return tree;
     }
-    display(): void {
-        const { containerEl } = this;
-
-        containerEl.empty();
-        containerEl.addClass("workspace-assistant-settings");
-        this.renderSections(containerEl);
-    }
-    private renderSections(containerEl: HTMLElement | SettingsTree) {
+    private renderSections(containerEl: SettingsTree) {
         // MyFiles Section
         this.addPluginSection(
             containerEl,
@@ -147,7 +139,7 @@ class AssistantSettingsTab extends SearchableTab {
             () => this.plugin.settings.myPlugins.enabled,
             moduleToggle(this.plugin, () => this.plugin.settings.myPlugins, this.plugin.pluginsManager),
             (el) => {
-                renderPluginsSettings(el, this.plugin.pluginsManager, () => this.refreshSettings());
+                renderPluginsSettings(el, this.plugin.pluginsManager, (structure = true) => this.refreshSettings(structure));
             }
         );
 
@@ -158,18 +150,7 @@ class AssistantSettingsTab extends SearchableTab {
             () => this.plugin.settings.myStatusBar.enabled,
             moduleToggle(this.plugin, () => this.plugin.settings.myStatusBar, this.plugin.statusBarManager),
             (el) => {
-                if ("field" in el)
-                    el.custom(
-                        "Drag to reorder",
-                        undefined,
-                        (row) =>
-                            renderStatusBarSettings(
-                                row.settingEl.createDiv({ cls: "workspace-native-list" }),
-                                this.plugin.statusBarManager
-                            ),
-                        ["status bar", t("My Status Bar")]
-                    );
-                else renderStatusBarSettings(el, this.plugin.statusBarManager);
+                renderStatusBarSettings(el, this.plugin.statusBarManager, () => this.refreshSettings());
             }
         );
 
@@ -180,7 +161,7 @@ class AssistantSettingsTab extends SearchableTab {
             () => this.plugin.settings.mySnippets.enabled,
             moduleToggle(this.plugin, () => this.plugin.settings.mySnippets, this.plugin.snippetsManager),
             (el) => {
-                renderSnippetsSettings(el, this.plugin.snippetsManager);
+                renderSnippetsSettings(el, this.plugin.snippetsManager, () => this.refreshSettings());
             }
         );
 
@@ -197,64 +178,30 @@ class AssistantSettingsTab extends SearchableTab {
     }
 
     addPluginSection(
-        containerEl: HTMLElement | SettingsTree,
+        containerEl: SettingsTree,
         key: Parameters<typeof t>[0],
         isEnabled: () => boolean,
         onToggle: (value: boolean) => Promise<void>,
-        renderBody: (target: Target) => void
+        renderBody: (target: Fields) => void
     ) {
-        const title = t(key);
-        if ("page" in containerEl) {
-            const section = containerEl.group(containerEl.page(key), key);
-            const aliases: Record<string, string[]> = {
-                "My Files": [t("Folders to hide"), t("Recent files"), "exclude", "recent"],
-                "My Plugins": [t("Default startup type for new plugins"), "delay"],
-                "My Snippets": ["CSS", t("CSS snippet template")],
-                "My SideBar": [t("Auto Hide"), t("Sidebar Tabs"), t("Ribbon Buttons")]
-            };
-            section.field(
-                key,
-                undefined,
-                { type: "toggle" },
-                isEnabled,
-                async (enabled) => {
-                    await onToggle(enabled);
-                    this.refreshSettings();
-                },
-                aliases[key]
-            );
-            if (isEnabled()) renderBody(section);
-            return;
-        }
-        const details = createSettingsList(containerEl).createEl("details", { cls: "assistant-module-frame" });
-        details.open = false;
-
-        const summary = details.createEl("summary", { cls: "assistant-settings-section-header" });
-
-        const titleContainer = summary.createEl("div", { cls: "settings-section-title" });
-        titleContainer.createEl("strong", { text: title });
-
-        // Toggle Switch Container
-        const toggleContainer = summary.createEl("div");
-        toggleContainer.onclick = (e) => e.stopPropagation();
-
-        const toggleSetting = new Setting(toggleContainer).addToggle((toggle) =>
-            toggle.setValue(isEnabled()).onChange(observe(async (value) => {
-                await onToggle(value);
-                this.display();
-            }))
+        const section = containerEl.group(containerEl.page(key), key);
+        const aliases: Record<string, string[]> = {
+            "My Files": [t("Folders to hide"), t("Recent files"), "exclude", "recent"],
+            "My Plugins": [t("Default startup type for new plugins"), "delay"],
+            "My Snippets": ["CSS", t("CSS snippet template")],
+            "My SideBar": [t("Auto Hide"), t("Sidebar Tabs"), t("Ribbon Buttons")]
+        };
+        section.field(
+            key,
+            undefined,
+            { type: "toggle" },
+            isEnabled,
+            async (enabled) => {
+                await onToggle(enabled);
+                this.refreshSettings();
+            },
+            aliases[key]
         );
-        // Remove default setting padding/border to fit in header
-        toggleSetting.settingEl.style.border = "none";
-        toggleSetting.settingEl.style.padding = "0";
-        toggleSetting.infoEl.remove(); // Remove empty info
-
-        const content = details.createEl("div");
-
-        if (isEnabled()) {
-            renderBody(content);
-        } else {
-            content.createEl("i", { text: t("Feature is disabled.") });
-        }
+        if (isEnabled()) renderBody(section);
     }
 }

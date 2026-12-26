@@ -108,9 +108,10 @@ export class TextAreaComponent extends ChainableComponent {
     inputEl = document.createElement("textarea");
 }
 export class ButtonComponent extends ChainableComponent {
-    constructor(_container?: HTMLElement) {
-        super();
-    }
+    buttonEl = document.createElement("button");
+    constructor(container?: HTMLElement) { super(); container?.appendChild(this.buttonEl); }
+    setButtonText(value: string) { this.buttonEl.textContent = value; return this; }
+    setClass(value: string) { this.buttonEl.classList.add(value); return this; }
 }
 
 export class Setting {

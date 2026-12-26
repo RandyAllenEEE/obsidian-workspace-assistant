@@ -2,7 +2,7 @@ import { observe } from "../utils/settings/lifecycle";
 import { App, Modal, Setting, TextComponent, TextAreaComponent, Notice } from "obsidian";
 import { SidebarManager } from "./manager";
 import { t } from "../i18n/helpers";
-import { createSettingsList } from "../settings-list";
+import { SettingGroup } from "obsidian";
 
 export class GroupModal extends Modal {
     manager: SidebarManager;
@@ -26,7 +26,7 @@ export class GroupModal extends Modal {
 
         contentEl.createEl("h2", { text: t("Add New Group") });
 
-        const fields = createSettingsList(contentEl);
+        const fields = new SettingGroup(contentEl).listEl;
         new Setting(fields)
             .setName(t("Master View ID"))
             .setDesc(t("The view ID of the main tab (will be replaced by the group tab)"))

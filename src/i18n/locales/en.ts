@@ -1,5 +1,8 @@
 export default {
     // General
+    "Enter a non-negative integer.": "Enter a non-negative integer.",
+    "Enter a non-negative delay.": "Enter a non-negative delay.",
+
     "Feature is disabled.": "Feature is disabled.",
     "Workspace Assistant Settings": "Workspace Assistant Settings",
 
