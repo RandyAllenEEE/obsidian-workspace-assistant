@@ -1,5 +1,12 @@
 # Release notes
 
+## 3.1.1
+
+- Reorder status bar items, sidebar views and ribbon icons with native lists. Sorting within one group preserves the order of other groups.
+- Configure plugin startup delays, filters and recent file limits with native controls.
+- Toggle a CSS snippet and open its file through separate menu actions.
+- Requires Obsidian 1.13.4 or later.
+
 ## 3.1.0
 
 - My Files combines Hide Folders and Recent Files with separate switches and filters.

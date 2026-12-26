@@ -4,6 +4,10 @@ Requires Obsidian 1.13.4 or later for native, searchable settings.
 
 An all-in-one assistant plugin that integrates multiple powerful Obsidian plugins into a unified, modular system. Workspace Assistant combines the functionality of popular plugins while adding improvements in architecture, internationalization, and user experience.
 
+## What's New in v3.1.1
+
+Reorder status bar items, sidebar views and ribbon icons in native lists. Use the CSS snippets menu to toggle a snippet or open its file. If a plugin stays disabled after a restart, check its saved startup rule in My Plugins.
+
 ## What's New in v3.1.0
 
 My Files brings folder visibility and two independent recent file lists together. Switch between opened and edited files inside a single sidebar view. Each history can be switched off separately.
