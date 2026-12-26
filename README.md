@@ -1,5 +1,7 @@
 # Workspace Assistant
 
+Requires Obsidian 1.13.4 or later for native, searchable settings.
+
 An all-in-one assistant plugin that integrates multiple powerful Obsidian plugins into a unified, modular system. Workspace Assistant combines the functionality of popular plugins while adding improvements in architecture, internationalization, and user experience.
 
 ## What's New in v3.1.0
