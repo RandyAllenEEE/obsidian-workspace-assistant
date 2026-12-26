@@ -1,5 +1,7 @@
 import type { Fields } from "../searchable-settings";
 import { t } from "../i18n/helpers";
+import { confirmAction } from "../utils/settings/confirm";
+import { commitSettings } from "../utils/settings/save-queue";
 import { observe } from "../utils/settings/lifecycle";
 import type { StatusBarManager } from "./manager";
 import { fixOrder } from "./organizer";
@@ -30,13 +32,37 @@ export function renderStatusBarSettings(fields: Fields, manager: StatusBarManage
             render(row) {
                 if (!existsStatus[id]) {
                     row.setDesc(t("This element is currently not present in the status bar."));
+                    let busy = false;
+                    const target = barStatus[id];
                     row.addExtraButton(b => b.setIcon("trash-2").setTooltip(t("Remove orphan")).onClick(observe(async () => {
-                        const i = rows.findIndex(r => r.id === id);
-                        if (i < 0 || manager.getSnapshot().existsStatus[id]) return refresh();
-                        rows.splice(i, 1);
-                        delete barStatus[id];
-                        await save();
-                        refresh();
+                        const { plugin, settings } = manager;
+                        const stale = () => plugin.settingsWriter.isClosed() ||
+                            settings.status[id] !== target || manager.getSnapshot().existsStatus[id];
+                        if (busy || stale()) return;
+                        busy = true;
+                        b.setDisabled(true);
+                        try {
+                            if (!await confirmAction(manager.app, t("Remove this missing item?"), id,
+                                t("Remove orphan"), t("Cancel"), plugin.settingsWriter.signal)) return;
+                            if (stale()) {
+                                if (!plugin.settingsWriter.isClosed()) refresh();
+                                return;
+                            }
+                            const previous = settings.status;
+                            const next = { ...previous };
+                            delete next[id];
+                            settings.status = next;
+                            await commitSettings(undo => plugin.saveSettings(undo), () => {
+                                if (settings.status === next) settings.status = previous;
+                            });
+                            if (!plugin.settingsWriter.isClosed()) {
+                                fixOrder(manager);
+                                refresh();
+                            }
+                        } finally {
+                            busy = false;
+                            b.setDisabled(false);
+                        }
                     })));
                     return;
                 }

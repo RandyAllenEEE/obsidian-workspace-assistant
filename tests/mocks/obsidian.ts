@@ -95,7 +95,7 @@ class ChainableComponent {
     setPlaceholder(_value: string) { return this; }
     setButtonText(_value: string) { return this; }
     setCta() { return this; }
-    setWarning() { return this; }
+    setDestructive() { return this; }
     onChange(_callback: Listener) { return this; }
     onClick(_callback: Listener) { return this; }
     addOption(_value: string, _label: string) { return this; }

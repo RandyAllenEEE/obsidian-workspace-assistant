@@ -1,5 +1,6 @@
+import { changeBinding } from "./bindings";
 import { observe } from "../utils/settings/lifecycle";
-import { App, Modal, Setting, TextComponent, TextAreaComponent, Notice } from "obsidian";
+import { App, Modal, Setting, Notice } from "obsidian";
 import { SidebarManager } from "./manager";
 import { t } from "../i18n/helpers";
 import { SettingGroup } from "obsidian";
@@ -8,6 +9,7 @@ export class GroupModal extends Modal {
     manager: SidebarManager;
     onSubmit: () => void;
 
+    private busy = false;
     masterId: string = "";
     slaveId: string = "";
     groupName: string = "";
@@ -24,7 +26,7 @@ export class GroupModal extends Modal {
         contentEl.empty();
         contentEl.addClass("workspace-assistant-settings-modal");
 
-        contentEl.createEl("h2", { text: t("Add New Group") });
+        this.setTitle(t("Add New Group"));
 
         const fields = new SettingGroup(contentEl).listEl;
         new Setting(fields)
@@ -57,9 +59,17 @@ export class GroupModal extends Modal {
                 .setButtonText(t("Add Group"))
                 .setCta()
                 .onClick(observe(async () => {
-                    if (await this.createGroup()) {
-                        this.close();
-                        this.onSubmit();
+                    if (this.busy || this.manager.plugin.settingsWriter.isClosed()) return;
+                    this.busy = true;
+                    btn.setDisabled(true);
+                    try {
+                        if (await this.createGroup() && !this.manager.plugin.settingsWriter.isClosed()) {
+                            this.close();
+                            this.onSubmit();
+                        }
+                    } finally {
+                        this.busy = false;
+                        btn.setDisabled(false);
                     }
                 })));
     }
@@ -72,7 +82,7 @@ export class GroupModal extends Modal {
     async createGroup(): Promise<boolean> {
         const settings = this.manager.plugin.settings.mySideBar.tabs;
 
-        if (!this.masterId || !this.slaveId) {
+        if (!this.masterId || !this.slaveId || this.masterId === this.slaveId) {
             new Notice(t('Error: Invalid ID'));
             return false;
         }
@@ -105,22 +115,18 @@ export class GroupModal extends Modal {
             groupSvg: this.groupSvg
         };
 
-        settings.bindings.push(newBinding);
-
-        settings.elements[this.slaveId].visible = false;
-        settings.elements[this.masterId].visible = true;
-
-        // Ordering: Place Slave immediately after Master
-        settings.elements[this.slaveId].order = settings.elements[this.masterId].order + 0.01;
-
-        // Normalize orders
-        const all = Object.values(settings.elements).sort((a, b) => a.order - b.order);
-        all.forEach((el, idx) => el.order = idx);
-
-        await this.manager.plugin.saveSettings();
+        await changeBinding(this.manager.plugin, settings, () => {
+            settings.bindings.push(newBinding);
+            slaveParams.visible = false;
+            masterParams.visible = true;
+            slaveParams.order = masterParams.order + 0.01;
+            const all = Object.values(settings.elements).sort((a, b) => a.order - b.order);
+            all.forEach((el, idx) => el.order = idx);
+        });
+        if (this.manager.plugin.settingsWriter.isClosed()) return false;
 
         // Apply Masquerade Immediately
-        const leaves = this.manager.contextualFeature.findLeavesByType(this.masterId);
+        const leaves = this.manager.contextualFeature.findLeavesByType(newBinding.masterId);
         leaves.forEach(l => this.manager.contextualFeature.applyVisualOverride(l, newBinding));
 
         // Apply Layout

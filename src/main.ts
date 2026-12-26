@@ -102,8 +102,8 @@ export default class AssistantPlugin extends Plugin {
         await this.saveSettings();
     }
 
-    saveSettings(): Promise<void> {
-        return this.settingsWriter.request();
+    saveSettings(restore?: () => void): Promise<void> {
+        return this.settingsWriter.request(0, restore);
     }
 }
 

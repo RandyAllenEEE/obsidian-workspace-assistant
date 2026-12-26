@@ -4,6 +4,7 @@ import { createToggledSubSection } from "../setting-rows";
 import { Notice } from "obsidian";
 import { moduleToggle } from "../utils/settings/module-toggle";
 import { handleChange } from "../utils/settings/lifecycle";
+import { folderRules } from "./features/hide-folders/rule-editor";
 import { HideFoldersFeature } from "./features/hide-folders/manager";
 import { RecentFilesManager } from "./features/recent-files/manager";
 import { FilesManager } from "./manager";
@@ -15,7 +16,7 @@ export function renderFilesSettings(target: Fields, manager: FilesManager, refre
     createToggledSubSection(
         refresh, target, "Hide folders", () => hideFolders.settings.enabled,
         moduleToggle(plugin, () => hideFolders.settings, hideFolders, enabled),
-        el => renderFoldersSettings(el, hideFolders)
+        el => renderFoldersSettings(el, hideFolders, refresh)
     );
     createToggledSubSection(
         refresh, target, "Recent files", () => recentFiles.settings.enabled,
@@ -87,31 +88,15 @@ function renderRecentSettings(target: Fields, manager: RecentFilesManager) {
         control: { type: "toggle" }, onChanged: sync
     });
     controls.custom("Clear all recent files", "Removes both histories. Files in your vault are kept.", row => {
-        row.addButton(button => button.setButtonText(t("Clear both lists")).setWarning().onClick(() => manager.clear()));
+        row.addButton(button => button.setButtonText(t("Clear both lists")).setDestructive().onClick(() => manager.clear()));
     });
 }
 
-function renderFoldersSettings(containerEl: Fields, manager: HideFoldersFeature) {
+function renderFoldersSettings(containerEl: Fields, manager: HideFoldersFeature, refresh: () => void) {
     const plugin = manager.plugin;
     const settings = manager.settings;
 
-    containerEl.field(
-        "Folders to hide",
-        "The names of the folders to hide, one per line. Either exact folder-names, startsWith::FOLDERPREFIX, or endsWith::FOLDERSUFFIX",
-        { type: "textarea", placeholder: t("attachments\nendsWith::_attachments") },
-        () => settings.attachmentFolderNames.join("\n"),
-        async (value) => {
-            const newSettingsValue = value.split("\n");
-            // remove removed folders from exclude list too
-            await manager.removeSpecificFoldersFromObsidianIgnoreList(
-                settings.attachmentFolderNames.filter((e) => !newSettingsValue.includes(e))
-            );
-            settings.attachmentFolderNames = newSettingsValue;
-            await plugin.saveSettings();
-            await manager.updateObsidianIgnoreList();
-            manager.processFolders(true);
-        }
-    );
+    folderRules(containerEl, manager, refresh);
 
     containerEl.field(
         "Ignore Upper/lowercase",
@@ -119,8 +104,6 @@ function renderFoldersSettings(containerEl: Fields, manager: HideFoldersFeature)
         { type: "toggle" },
         () => settings.matchCaseInsensitive,
         async (value) => {
-            // remove all folders and re-add them later in the update function
-            await manager.removeSpecificFoldersFromObsidianIgnoreList(settings.attachmentFolderNames);
             settings.matchCaseInsensitive = value;
             await plugin.saveSettings();
             await manager.updateObsidianIgnoreList();
@@ -145,7 +128,10 @@ function renderFoldersSettings(containerEl: Fields, manager: HideFoldersFeature)
         desc: "Excluded files will be hidden in Search, Graph View, and Unlinked Mentions, less noticeable in Quick Switcher and link suggestions.",
         control: { type: "toggle" },
         path: "myFiles.hideFolders.addHiddenFoldersToObsidianIgnoreList",
-        onChanged: value => manager.updateObsidianIgnoreList(!value)
+        onChanged: async value => {
+            await manager.updateObsidianIgnoreList(!value);
+            if (!plugin.settingsWriter.isClosed()) refresh();
+        }
     });
 
     fieldsFor(containerEl, settingsOf(plugin)).field({

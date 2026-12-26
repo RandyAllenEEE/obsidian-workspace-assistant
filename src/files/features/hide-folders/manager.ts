@@ -1,5 +1,6 @@
 import { handleChange } from "../../../utils/settings/lifecycle";
-import { App, debounce, EventRef, setIcon } from "obsidian";
+import { ignoreFilter, syncFilters, parseRules } from "./rules";
+import { App, debounce, EventRef, Notice, setIcon } from "obsidian";
 import AssistantPlugin from "../../../main";
 import { HideFoldersSettings } from "../../types";
 import { CompatQuickExplorer, getFolderNameWithoutPrefix } from "./compat";
@@ -54,7 +55,7 @@ export class HideFoldersFeature {
         if (this.settings.attachmentFolderNames.length === 0) return;
 
         this.settings.attachmentFolderNames.forEach(folderName => {
-            if (getFolderNameWithoutPrefix(folderName) === "") return;
+            if (getFolderNameWithoutPrefix(folderName).trim() === "") return;
 
             const selectorString = [
                 this.getQuerySelectorStringForFolderName(folderName),
@@ -94,11 +95,11 @@ export class HideFoldersFeature {
         const escapedFolderNameWithoutPrefix = escapeCssAttributeValue(folderNameWithoutPrefix);
 
         if (folderName.toLowerCase().startsWith("endswith::")) {
-            return `*:has(> [data-path$="${escapedFolderNameWithoutPrefix}"${this.settings.matchCaseInsensitive ? " i" : ""}])`;
+            return `*:has(> .nav-folder-title[data-path$="${escapedFolderNameWithoutPrefix}"${this.settings.matchCaseInsensitive ? " i" : ""}])`;
         } else if (folderName.toLowerCase().startsWith("startswith::")) {
             return `*:has(> .nav-folder-title[data-path^="${escapedFolderNameWithoutPrefix}"${this.settings.matchCaseInsensitive ? " i" : ""}]), *:has(> .nav-folder-title[data-path*="/${escapedFolderNameWithoutPrefix}"${this.settings.matchCaseInsensitive ? " i" : ""}])`;
         } else {
-            return `*:has(> [data-path$="/${escapedRawFolderName}"${this.settings.matchCaseInsensitive ? " i" : ""}]), *:has(> [data-path="${escapedRawFolderName}"${this.settings.matchCaseInsensitive ? " i" : ""}])`;
+            return `*:has(> .nav-folder-title[data-path$="/${escapedRawFolderName}"${this.settings.matchCaseInsensitive ? " i" : ""}]), *:has(> .nav-folder-title[data-path="${escapedRawFolderName}"${this.settings.matchCaseInsensitive ? " i" : ""}])`;
         }
     }
 
@@ -126,51 +127,32 @@ export class HideFoldersFeature {
         }
     }
 
-    createIgnoreListRegExpForFolderName(rawFolderName: string) {
-        const folderName = this.settings.matchCaseInsensitive
-            ? getFolderNameWithoutPrefix(rawFolderName).split("").map(c => c.toLowerCase() != c.toUpperCase() ? `[${c.toLowerCase()}${c.toUpperCase()}]` : c).join("")
-            : getFolderNameWithoutPrefix(rawFolderName);
+    private syncing = Promise.resolve();
 
-        if (rawFolderName.toLowerCase().startsWith("endswith::")) {
-            return `/(${folderName}$)|(${folderName}/)/`;
-        } else if (rawFolderName.toLowerCase().startsWith("startswith::")) {
-            return `/(^${folderName})|(/${folderName})/`;
-        } else {
-            return `/${folderName}/`;
-        }
-    }
-
-    async updateObsidianIgnoreList(processFeatureDisabling?: boolean) {
-        if (!this.settings.addHiddenFoldersToObsidianIgnoreList && !processFeatureDisabling) return;
-
-        // @ts-ignore
-        let ignoreList = (this.app.vault.getConfig("userIgnoreFilters") ?? []) as string[];
-
-        if (this.settings.areFoldersHidden && !processFeatureDisabling) {
-            this.settings.attachmentFolderNames.forEach(folderName => {
-                if (getFolderNameWithoutPrefix(folderName).trim() === "") return;
-                const regExp = this.createIgnoreListRegExpForFolderName(folderName);
-                if (ignoreList.includes(regExp)) return;
-                ignoreList.push(regExp);
-            });
-        } else {
-            const folderNameRegexes = this.settings.attachmentFolderNames.map(folderName => this.createIgnoreListRegExpForFolderName(folderName));
-            ignoreList = ignoreList.filter((s) => !folderNameRegexes.includes(s));
-        }
-
-        // @ts-ignore
-        this.app.vault.setConfig("userIgnoreFilters", ignoreList);
-    }
-
-    async removeSpecificFoldersFromObsidianIgnoreList(folderNames: string[]) {
-        const filtersToRemove = new Set(folderNames.map(folderName => this.createIgnoreListRegExpForFolderName(folderName)));
-        // @ts-ignore
-        const currentFilters = (this.app.vault.getConfig("userIgnoreFilters") ?? []) as string[];
-        const nextFilters = currentFilters.filter(filter => !filtersToRemove.has(filter));
-
-        // @ts-ignore
-        this.app.vault.setConfig("userIgnoreFilters", nextFilters);
-        this.app.vault.trigger("config-changed");
+    updateObsidianIgnoreList(disabling = false) {
+        const { plugin, settings } = this;
+        if (!settings.addHiddenFoldersToObsidianIgnoreList && !disabling) return Promise.resolve();
+        this.syncing = this.syncing.then(async () => {
+            if (plugin.settingsWriter.isClosed() || settings !== this.settings) return;
+            if (!settings.addHiddenFoldersToObsidianIgnoreList && !disabling) return;
+            const owned = settings.ownedIgnoreFilters ?? [];
+            const active = settings.addHiddenFoldersToObsidianIgnoreList && settings.areFoldersHidden;
+            if (!active && owned.length === 0) return;
+            const rules = active ? parseRules(settings.attachmentFolderNames.join("\n"), settings.matchCaseInsensitive) : [];
+            if (!rules) throw new Error("Invalid folder rule");
+            const wanted = rules.map(rule => ignoreFilter(rule, settings.matchCaseInsensitive));
+            const next = await syncFilters(this.app.vault, owned, wanted);
+            if (plugin.settingsWriter.isClosed() || settings !== this.settings) return;
+            if (JSON.stringify(owned) !== JSON.stringify(next)) {
+                settings.ownedIgnoreFilters = next;
+                await plugin.saveSettings();
+            } else if (plugin.settingsWriter.hasPendingChanges()) {
+                await plugin.settingsWriter.flush();
+            }
+        }).catch(() => {
+            if (!plugin.settingsWriter.isClosed()) new Notice(t("Folder settings saved. Exclusions may be out of sync. Retry in settings."));
+        });
+        return this.syncing;
     }
 
     createBottomStatusBarIndicatorTextItem() {
@@ -246,8 +228,7 @@ export class HideFoldersFeature {
             ];
 
             const shouldTriggerProcessFolders = mutationRecord.some((record) => {
-                // @ts-ignore
-                if (feClasses.some(c => record.target?.parentElement?.classList.contains(c))) return true;
+                if (feClasses.some(c => record.target.parentElement?.classList.contains(c))) return true;
                 if (this.settings.enableCompatQuickExplorer && CompatQuickExplorer.shouldMutationRecordTriggerFolderReProcessing?.(record)) return true;
 
                 return false;

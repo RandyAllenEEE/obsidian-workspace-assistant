@@ -1,3 +1,4 @@
+import { visitSplitLeaves } from "../split-compat";
 import { App, WorkspaceLeaf, Notice } from "obsidian";
 import AssistantPlugin from "../../main";
 import { SidebarTabElement } from "../../settings";
@@ -19,7 +20,7 @@ const IGNORED_VIEW_ICONS = new Set([
 ]);
 
 function getSidebarTabIcon(leaf: WorkspaceLeaf): string | undefined {
-    const view = leaf.view as any;
+    const view = leaf.view;
     const icon = typeof view.getIcon === "function"
         ? view.getIcon()
         : view.icon;
@@ -34,10 +35,6 @@ function getSidebarTabIcon(leaf: WorkspaceLeaf): string | undefined {
 
 type ScanOptions = {
     preserveHidden?: boolean;
-};
-
-type WorkspaceParentWithChildren = {
-    children?: unknown[];
 };
 
 export class SidebarTabsFeature {
@@ -395,17 +392,6 @@ export class SidebarTabsFeature {
     }
 
     private iterateLeavesInSplit(split: unknown, callback: (leaf: WorkspaceLeaf) => void) {
-        const visit = (item: unknown) => {
-            const maybeLeaf = item as Partial<WorkspaceLeaf>;
-            if (maybeLeaf.view && typeof maybeLeaf.view.getViewType === "function") {
-                callback(maybeLeaf as WorkspaceLeaf);
-                return;
-            }
-
-            const parent = item as WorkspaceParentWithChildren;
-            parent.children?.forEach(child => visit(child));
-        };
-
-        visit(split);
+        visitSplitLeaves(split, callback);
     }
 }

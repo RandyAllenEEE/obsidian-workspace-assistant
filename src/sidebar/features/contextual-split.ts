@@ -1,12 +1,9 @@
+import { restoreSplit, splitContainer, splitDimension, tabHeader, visitSplitLeaves } from "../split-compat";
 import { reportApplyError } from "../../utils/settings/lifecycle";
 import { App, WorkspaceLeaf, WorkspaceItem, setIcon, debounce, EventRef } from "obsidian";
 import AssistantPlugin from "../../main";
 import { SidebarBinding } from "../../settings";
 import { renderIconLike } from "../../utils/icon";
-
-type WorkspaceParentWithChildren = {
-    children?: unknown[];
-};
 
 type SidebarSide = 'left' | 'right';
 
@@ -53,11 +50,9 @@ export class ContextualSplitFeature {
             const leftSplit = this.app.workspace.leftSplit;
             const rightSplit = this.app.workspace.rightSplit;
 
-            if (leftSplit && (leftSplit as any).containerEl) {
-                this.observer?.observe((leftSplit as any).containerEl, { childList: true, subtree: true });
-            }
-            if (rightSplit && (rightSplit as any).containerEl) {
-                this.observer?.observe((rightSplit as any).containerEl, { childList: true, subtree: true });
+            for (const split of [leftSplit, rightSplit]) {
+                const container = splitContainer(split);
+                if (container) this.observer?.observe(container, { childList: true, subtree: true });
             }
 
             this.applyAllMasquerades();
@@ -288,7 +283,7 @@ export class ContextualSplitFeature {
             duplicate.detach();
         });
         if (slaveLeaf) {
-            const parentEl = (slaveLeaf as any).parent?.containerEl as HTMLElement | undefined;
+            const parentEl = splitContainer(slaveLeaf.parent);
             const bindingWasInactive = !this.bindingsMatch(current, desired.binding);
             if (bindingWasInactive || !parentEl?.hasClass('contextual-split-hidden-header')) {
                 this.applySplitPresentation(slaveLeaf, desired.binding, desired.masterLeaf);
@@ -362,10 +357,9 @@ export class ContextualSplitFeature {
                 const slaveSide = this.getLeafSide(slaveLeaf);
                 if (slaveSide !== side) return; // Not the slave for this side's binding
 
-                const parent = (slaveLeaf as any).parent;
-                // Check if parent has dimension property
-                if (parent && typeof parent.dimension === 'number') {
-                    let dim = parent.dimension;
+                const size = splitDimension(slaveLeaf);
+                if (size !== undefined) {
+                    let dim = size;
 
                     // Enforce Integer and Layout Constraints (10-90)
                     dim = Math.round(dim);
@@ -466,49 +460,7 @@ export class ContextualSplitFeature {
         binding: SidebarBinding,
         masterLeaf?: WorkspaceLeaf
     ) {
-        const parent = (slaveLeaf as any).parent;
-        if (parent && parent.containerEl) {
-            parent.containerEl.addClass('contextual-split-hidden-header');
-
-            // Restore Dimension with Constraints and Balance Sibling
-            if (typeof (parent as any).setDimension === 'function') {
-                let dim = binding.splitRatio ?? 50;
-                dim = Math.round(dim);
-                if (dim < 10) dim = 10;
-                if (dim > 90) dim = 90;
-
-                const split = parent.parent; // WorkspaceSplit (Vertical)
-                if (split && split.children) {
-                    const others = split.children.filter((c: any) => c !== parent);
-                    const masterParent = masterLeaf && (masterLeaf as any).parent?.parent === split
-                        ? (masterLeaf as any).parent
-                        : null;
-                    const sibling = masterParent || others[0];
-                    if (sibling) {
-
-                        try {
-                            if (typeof (parent as any).setDimension === 'function') {
-                                (parent as any).setDimension(dim);
-                            }
-                            if (typeof (sibling as any).setDimension === 'function') {
-                                (sibling as any).setDimension(100 - dim);
-                            }
-                        } catch (e) {
-                            console.error("Assistant: Failed to set split dimension", e);
-                        }
-                    } else {
-                        // Fallback if no sibling found
-                        try {
-                            if (typeof (parent as any).setDimension === 'function') {
-                                (parent as any).setDimension(dim);
-                            }
-                        } catch (e) {
-                            console.error("Assistant: Failed to set split dimension (fallback)", e);
-                        }
-                    }
-                }
-            }
-        }
+        restoreSplit(slaveLeaf, masterLeaf, binding.splitRatio);
     }
 
     async cleanupSplit(binding: SidebarBinding, side?: 'left' | 'right') {
@@ -541,8 +493,7 @@ export class ContextualSplitFeature {
     }
 
     private removeHiddenHeader(leaf: WorkspaceLeaf) {
-        const parent = (leaf as any).parent;
-        parent?.containerEl?.removeClass('contextual-split-hidden-header');
+        splitContainer(leaf.parent)?.removeClass('contextual-split-hidden-header');
     }
 
     findLeavesByType(type: string): WorkspaceLeaf[] {
@@ -574,18 +525,7 @@ export class ContextualSplitFeature {
     }
 
     private iterateLeavesInSplit(split: unknown, callback: (leaf: WorkspaceLeaf) => void) {
-        const visit = (item: unknown) => {
-            const maybeLeaf = item as Partial<WorkspaceLeaf>;
-            if (maybeLeaf.view && typeof maybeLeaf.view.getViewType === "function") {
-                callback(maybeLeaf as WorkspaceLeaf);
-                return;
-            }
-
-            const parent = item as WorkspaceParentWithChildren;
-            parent.children?.forEach(child => visit(child));
-        };
-
-        visit(split);
+        visitSplitLeaves(split, callback);
     }
 
     applyVisualOverride(leaf: WorkspaceLeaf, binding: SidebarBinding) {
@@ -602,30 +542,27 @@ export class ContextualSplitFeature {
             this.originalStates.set(stateKey, { icon, title });
         }
 
-        const workspaceTabs = (leaf as any).parent;
-        if (workspaceTabs && workspaceTabs.tabHeaderContainerEl) {
-            const header = workspaceTabs.tabHeaderContainerEl.querySelector(`.workspace-tab-header[data-type="${viewType}"]`);
-            if (header) {
-                // NAME
-                if (binding.groupName) {
-                    const titleEl = header.querySelector('.workspace-tab-header-inner-title');
-                    if (titleEl) {
-                        titleEl.textContent = binding.groupName;
-                        header.setAttribute('aria-label', binding.groupName);
-                    }
+        const header = tabHeader(leaf, viewType);
+        if (header) {
+            // NAME
+            if (binding.groupName) {
+                const titleEl = header.querySelector('.workspace-tab-header-inner-title');
+                if (titleEl) {
+                    titleEl.textContent = binding.groupName;
+                    header.setAttribute('aria-label', binding.groupName);
                 }
-
-                // ICON (SVG or Lucide)
-                if (binding.groupSvg && binding.groupSvg.trim().length > 0) {
-                    const iconEl = header.querySelector('.workspace-tab-header-inner-icon');
-                    if (iconEl) {
-                        renderIconLike(iconEl as HTMLElement, binding.groupSvg, "box");
-                    }
-                }
-
-                // Add class to mark as Group
-                header.addClass('assistant-contextual-group-tab');
             }
+
+            // ICON (SVG or Lucide)
+            if (binding.groupSvg && binding.groupSvg.trim().length > 0) {
+                const iconEl = header.querySelector('.workspace-tab-header-inner-icon');
+                if (iconEl) {
+                    renderIconLike(iconEl as HTMLElement, binding.groupSvg, "box");
+                }
+            }
+
+            // Add class to mark as Group
+            header.addClass('assistant-contextual-group-tab');
         }
     }
 
@@ -634,23 +571,20 @@ export class ContextualSplitFeature {
         const original = this.originalStates.get(stateKey);
         if (!original) return;
 
-        const workspaceTabs = (leaf as any).parent;
-        if (workspaceTabs && workspaceTabs.tabHeaderContainerEl) {
-            const header = workspaceTabs.tabHeaderContainerEl.querySelector(`.workspace-tab-header[data-type="${viewType}"]`);
-            if (header) {
-                const titleEl = header.querySelector('.workspace-tab-header-inner-title');
-                if (titleEl) {
-                    titleEl.textContent = original.title;
-                    header.setAttribute('aria-label', original.title);
-                }
-
-                const iconEl = header.querySelector('.workspace-tab-header-inner-icon');
-                if (iconEl) {
-                    iconEl.empty();
-                    setIcon(iconEl as HTMLElement, original.icon);
-                }
-                header.removeClass('assistant-contextual-group-tab');
+        const header = tabHeader(leaf, viewType);
+        if (header) {
+            const titleEl = header.querySelector('.workspace-tab-header-inner-title');
+            if (titleEl) {
+                titleEl.textContent = original.title;
+                header.setAttribute('aria-label', original.title);
             }
+
+            const iconEl = header.querySelector('.workspace-tab-header-inner-icon');
+            if (iconEl) {
+                iconEl.empty();
+                setIcon(iconEl as HTMLElement, original.icon);
+            }
+            header.removeClass('assistant-contextual-group-tab');
         }
         this.originalStates.delete(stateKey);
     }

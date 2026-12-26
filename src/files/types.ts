@@ -8,6 +8,7 @@ export interface HideFoldersSettings {
     hideBottomStatusBarIndicatorText: boolean;
     enableCompatQuickExplorer: boolean;
     attachmentFolderNames: string[];
+    ownedIgnoreFilters?: string[];
 }
 
 export interface RecentFilesSettings {
@@ -41,6 +42,7 @@ export function createDefaultFilesSettings(): MyFilesSettings {
             addHiddenFoldersToObsidianIgnoreList: false,
             hideBottomStatusBarIndicatorText: false,
             enableCompatQuickExplorer: false,
+            ownedIgnoreFilters: [],
             attachmentFolderNames: ["attachments"]
         },
         recentFiles: {

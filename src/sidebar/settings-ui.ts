@@ -1,5 +1,7 @@
 import { createToggledSubSection } from "../setting-rows";
 import { moduleToggle } from "../utils/settings/module-toggle";
+import { confirmAction } from "../utils/settings/confirm";
+import { changeBinding } from "./bindings";
 import { observe } from "../utils/settings/lifecycle";
 import { fieldsFor, settingsOf } from "../utils/settings/fields";
 import type { Fields } from "../searchable-settings";
@@ -278,33 +280,37 @@ function renderSidebarTabsSettings(containerEl: Fields, manager: SidebarManager,
                         const icon = binding?.groupSvg || el.icon;
                         if (icon) renderIconLike(row.descEl, icon);
                         if (binding) {
-                            row.addButton(b => b.setButtonText(t("Unbind")).setWarning().onClick(observe(async () => {
-                                const index = bindings.indexOf(binding);
-                                if (index > -1) {
-                                    const master = settings.elements[binding.masterId];
-                                    const slave = settings.elements[binding.slaveId];
-
-                                    if (slave && master) {
-                                        slave.visible = true;
-                                        slave.side = master.side;
-                                        slave.order = master.order + 0.5;
-
-                                        const all = Object.values(settings.elements).sort((a, b) => a.order - b.order);
-                                        all.forEach((item, idx) => (item.order = idx));
-                                    }
-
-                                    bindings.splice(index, 1);
-                                    settings.bindings = bindings;
-
-                                    await manager.plugin.saveSettings();
-
-                                    // Fixed: Use contextualFeature
+                            let busy = false;
+                            row.addButton(b => b.setButtonText(t("Unbind")).setDestructive().onClick(observe(async () => {
+                                const { plugin } = manager;
+                                const current = () => !plugin.settingsWriter.isClosed() &&
+                                    plugin.settings.mySideBar.tabs === settings && settings.bindings === bindings &&
+                                    bindings.includes(binding) && settings.elements[binding.masterId] === el;
+                                if (busy || !current()) return;
+                                busy = true;
+                                b.setDisabled(true);
+                                try {
+                                    if (!await confirmAction(manager.app, t("Unbind this group?"), name,
+                                        t("Unbind"), t("Cancel"), plugin.settingsWriter.signal) || !current()) return;
+                                    await changeBinding(plugin, settings, () => {
+                                        const slave = settings.elements[binding.slaveId];
+                                        if (slave) {
+                                            slave.visible = true;
+                                            slave.side = el.side;
+                                            slave.order = el.order + 0.5;
+                                            Object.values(settings.elements).sort((a, b) => a.order - b.order)
+                                                .forEach((item, idx) => item.order = idx);
+                                        }
+                                        settings.bindings.splice(settings.bindings.indexOf(binding), 1);
+                                    });
+                                    if (plugin.settingsWriter.isClosed()) return;
                                     const leaves = manager.contextualFeature.findLeavesByType(binding.masterId);
-                                    leaves.forEach((l) => manager.contextualFeature.restoreVisuals(l, binding.masterId));
-
+                                    leaves.forEach(l => manager.contextualFeature.restoreVisuals(l, binding.masterId));
                                     await manager.tabsFeature.applyLayout();
-
-                                    refresh();
+                                    if (!plugin.settingsWriter.isClosed()) refresh();
+                                } finally {
+                                    busy = false;
+                                    b.setDisabled(false);
                                 }
                             })));
                         } else {
