@@ -1,6 +1,6 @@
 {
     "name": "obsidian-workspace-assistant",
-    "version": "3.1.1",
+    "version": "3.1.2",
     "description": "Manage file visibility and recent files, sidebar layouts, plugin startup, status bar items, and CSS snippets.",
     "main": "main.js",
     "scripts": {

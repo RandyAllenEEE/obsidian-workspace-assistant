@@ -1,5 +1,13 @@
 # Release notes
 
+## 3.1.2
+
+- Find **工作区助手** in the Chinese settings sidebar, search results and installed plugin list. The enabled plugin also shows its description in Chinese. English and other languages use **Workspace Assistant**.
+- Keep existing plugin IDs, command IDs, settings, shortcuts and recent file history. The minimum Obsidian version remains 1.13.4.
+- Test language fallback, disable and re-enable behavior, delayed plugin startup, sidebar focus, folder filtering and snippet creation failures.
+
+If you are upgrading from 3.1.0, see the 3.1.1 changes below. Replace `main.js`, `manifest.json` and `styles.css` together and keep your data files.
+
 ## 3.1.1
 
 - Reorder status bar items, sidebar views and ribbon icons with native lists. Sorting within one group preserves the order of other groups.
