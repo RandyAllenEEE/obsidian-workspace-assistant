@@ -91,7 +91,8 @@ export class PluginSettingTab {
 
 class ChainableComponent {
     inputEl: HTMLInputElement | HTMLTextAreaElement = document.createElement("input");
-    setValue(_value: any) { return this; }
+    setValue(value: string) { this.inputEl.value = value; return this; }
+    getValue() { return this.inputEl.value; }
     setPlaceholder(_value: string) { return this; }
     setButtonText(_value: string) { return this; }
     setCta() { return this; }
@@ -103,13 +104,18 @@ class ChainableComponent {
 
 export class ToggleComponent extends ChainableComponent { }
 export class DropdownComponent extends ChainableComponent { }
-export class TextComponent extends ChainableComponent { }
+export class TextComponent extends ChainableComponent {
+    constructor(el?: HTMLElement) { super(); el?.appendChild(this.inputEl); }
+}
 export class TextAreaComponent extends ChainableComponent {
     inputEl = document.createElement("textarea");
+    constructor(el?: HTMLElement) { super(); el?.appendChild(this.inputEl); }
 }
 export class ButtonComponent extends ChainableComponent {
     buttonEl = document.createElement("button");
     constructor(container?: HTMLElement) { super(); container?.appendChild(this.buttonEl); }
+    setDisabled(value: boolean) { this.buttonEl.disabled = value; return this; }
+    onClick(callback: Listener) { this.buttonEl.onclick = callback; return this; }
     setButtonText(value: string) { this.buttonEl.textContent = value; return this; }
     setClass(value: string) { this.buttonEl.classList.add(value); return this; }
 }
@@ -162,6 +168,7 @@ export class Modal {
         this.app = app;
     }
 
+    setTitle(title: string) { this.contentEl.setAttribute("aria-label", title); return this; }
     open() { }
     close() { }
 }

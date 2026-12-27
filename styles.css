@@ -9,6 +9,11 @@ div.statusbar-organizer-element-hidden {
 }
 
 /* MySnippets Styles */
+.wa-snippet-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .ms-css-editor {
     width: 100%;
     height: 36vh;

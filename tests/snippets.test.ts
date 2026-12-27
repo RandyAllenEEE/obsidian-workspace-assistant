@@ -1,0 +1,53 @@
+import { expect, it, vi } from "vitest";
+import CreateSnippetModal from "../src/snippets/modal/createSnippetModal";
+
+function form(name: string) {
+    const customCss = {
+        snippets: [], getSnippetsFolder: () => ".custom/snippets",
+        getSnippetPath: (n: string) => ".custom/snippets/" + n + ".css",
+        setCssEnabledStatus: vi.fn(), requestLoadSnippets: vi.fn()
+    };
+    const vault = { adapter: {exists: vi.fn().mockResolvedValue(false)}, create: vi.fn().mockResolvedValue({}) };
+    const app = {customCss, vault, openWithDefaultApp: vi.fn()};
+    const modal = new CreateSnippetModal(app as any, {settings: {
+        stylingTemplate: "body {}", snippetEnabledStatus: true, openSnippetFile: true
+    }} as any);
+    const close = vi.spyOn(modal, "close");
+    modal.onOpen();
+    modal.contentEl.querySelector("input")!.value = name;
+    const button = modal.contentEl.querySelector("button")!;
+    const submit = () => button.onclick!.call(button, new MouseEvent("click"));
+    return {app, vault, close, modal, button, submit};
+}
+
+it.each(["图表", " 图表.CSS "])("creates %s once with a single extension", async name => {
+    const {app, vault, close, submit} = form(name);
+    await Promise.all([submit(), submit()]);
+    expect(vault.create.mock.calls).toEqual([[".custom/snippets/图表.css", "body {}"]]);
+    expect(app.customCss.requestLoadSnippets).toHaveBeenCalledTimes(1);
+    expect(app.customCss.setCssEnabledStatus).toHaveBeenCalledWith("图表", true);
+    expect(app.openWithDefaultApp).toHaveBeenCalledWith(".custom/snippets/图表.css");
+    expect(close).toHaveBeenCalledTimes(1);
+});
+
+it.each([" ", "../test", "sub\\test", ".css", "CON", "a:b", "a."])("rejects %s", async name => {
+    const {vault, submit, close} = form(name);
+    await submit();
+    expect(vault.create).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+});
+
+it("retains the draft if a snippet already exists on disk or cannot be written", async () => {
+    const {app, vault, close, modal, button, submit} = form("test");
+    vault.adapter.exists.mockResolvedValueOnce(true);
+    await submit();
+    expect(vault.create).not.toHaveBeenCalled();
+    vault.create.mockRejectedValueOnce(new Error("read-only"));
+    await submit();
+    expect(close).not.toHaveBeenCalled();
+    expect(app.customCss.requestLoadSnippets).not.toHaveBeenCalled();
+    expect(modal.contentEl.querySelector("textarea")!.value).toBe("body {}");
+    expect(button.disabled).toBe(false);
+    await submit();
+    expect(close).toHaveBeenCalledOnce();
+});
