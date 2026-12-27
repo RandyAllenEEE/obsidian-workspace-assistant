@@ -69,6 +69,7 @@ export class PluginsManager {
     }
 
     async refreshDeviceConfiguration() {
+        const previousDevice = this.device;
         let changed = false;
 
         if (this.settings.dualConfigs && Platform.isMobile) {
@@ -82,7 +83,12 @@ export class PluginsManager {
         }
 
         this.updateManifests();
+        // Invalidate all old timers before yielding. A timer that fired can still be
+        // waiting behind another plugin in the serial startup queue.
+        const pending = this.device !== previousDevice ? [...this.pendingTimeouts.keys()] : [];
+        const replacements = pending.map(id => this.setPluginStartup(id, true));
         await this.setInitialPluginsConfiguration();
+        await Promise.all(replacements);
 
         if (changed) {
             await this.plugin.saveSettings();
@@ -98,7 +104,7 @@ export class PluginsManager {
         this.startupOperations.clear();
     }
 
-    async setPluginStartup(pluginId: string) {
+    async setPluginStartup(pluginId: string, pendingOnly = false) {
         if (!this.isLoaded || !this.settings.enabled) return;
         this.clearPendingStartup(pluginId);
         const runToken = this.scope.token();
@@ -120,6 +126,7 @@ export class PluginsManager {
                 const isActiveOnStartup = obsidian.enabledPlugins.has(pluginId);
                 const isRunning = Boolean(obsidian.plugins?.[pluginId]?._loaded);
 
+                if (pendingOnly && isRunning) return;
                 switch (startupType) {
                     case LoadingMethod.disabled:
                         if (isActiveOnStartup || isRunning) {
@@ -143,6 +150,11 @@ export class PluginsManager {
                         if (isActiveOnStartup) {
                             await this.runPluginLifecycleMutation(() => obsidian.disablePluginAndSave(pluginId));
                             if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+                            // A settings switch may have happened while disabling the native entry.
+                            if (this.getPluginStartup(pluginId) !== startupType) {
+                                void this.setPluginStartup(pluginId, true);
+                                return;
+                            }
                             this.scheduleDelayedStartup(pluginId, startupType, runToken, operationToken);
                         } else if (!isRunning) {
                             this.scheduleDelayedStartup(pluginId, startupType, runToken, operationToken);
@@ -238,9 +250,6 @@ export class PluginsManager {
         const delay = Math.max(0, manifestIndex) * stagger;
 
         const timeout = window.setTimeout(async () => {
-            if (this.pendingTimeouts.get(pluginId) === timeout) {
-                this.pendingTimeouts.delete(pluginId);
-            }
             if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
             void this.runDelayedStartup(pluginId, startupType, runToken, operationToken);
         }, seconds * 1000 + delay);
@@ -252,7 +261,9 @@ export class PluginsManager {
     private async runDelayedStartup(pluginId: string, startupType: LoadingMethod, runToken: number, operationToken: number) {
         try {
             await this.enqueueStartupOperation(async () => {
-                if (!this.isActiveRun(runToken, pluginId, operationToken) || this.getPluginStartup(pluginId) !== startupType) return;
+                if (!this.isActiveRun(runToken, pluginId, operationToken)) return;
+                this.pendingTimeouts.delete(pluginId);
+                if (this.getPluginStartup(pluginId) !== startupType) return;
 
                 const obsidian = this.getObsidianPlugins();
                 await this.cleanupFailedStartup(pluginId);
