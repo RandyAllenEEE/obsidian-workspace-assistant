@@ -3,6 +3,7 @@ import * as path from "path";
 
 export default defineConfig({
     test: {
+        dir: "tests",
         environment: "jsdom",
         globals: false,
         restoreMocks: true,
