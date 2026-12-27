@@ -1,4 +1,4 @@
-import { Notice, TFile } from "obsidian";
+import { MarkdownView, Notice, TFile } from "obsidian";
 import type AssistantPlugin from "../../../main";
 import { t } from "../../../i18n/helpers";
 import { LifecycleScope } from "../../../utils/lifecycle";
@@ -95,6 +95,13 @@ export class RecentFilesManager {
             this.refreshViews(true);
         }));
         if (this.settings.trackEdited) {
+            // Saving or switching notes immediately can skip quick-preview. A
+            // reload also emits editor-change, but already matches the view data.
+            this.scope.event(workspace, workspace.on("editor-change", (editor, view) => {
+                if (this.settings.trackEdited && view instanceof MarkdownView && view.file) {
+                    this.track("edited", view.file, () => editor.getValue() !== view.data);
+                }
+            }));
             this.scope.event(workspace, workspace.on("quick-preview", file => {
                 if (this.settings.trackEdited) this.track("edited", file);
             }));
@@ -131,11 +138,12 @@ export class RecentFilesManager {
         }
     }
 
-    private track(list: List, file: TFile) {
+    private track(list: List, file: TFile, hasChanges?: () => boolean) {
         if (!this.available || !(file instanceof TFile)) return;
         // Repeated edits of the same top item require neither a write nor a redraw.
         if (this.data[list][0] === file.path) return;
-        if (this.include(file) && record(this.data, list, file.path, this.settings.maxLength)) this.changed();
+        if (!this.include(file) || (hasChanges && !hasChanges())) return;
+        if (record(this.data, list, file.path, this.settings.maxLength)) this.changed();
     }
 
     file(path: string) {

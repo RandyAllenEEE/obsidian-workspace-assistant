@@ -34,6 +34,8 @@ export class TFolder {
     isRoot() { return this.path === "/"; }
 }
 
+export class MarkdownView {}
+
 export class TFile {
     constructor(public path: string) {}
     get name() { return this.path.split("/").pop()!; }

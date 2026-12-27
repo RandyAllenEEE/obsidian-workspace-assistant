@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { TFile } from "obsidian";
+import { MarkdownView, TFile } from "obsidian";
 import { normalizeSettings } from "../src/settings";
 import { RecentFilesManager } from "../src/files/features/recent-files/manager";
 import { RecentStore } from "../src/files/features/recent-files/storage";
@@ -105,6 +105,31 @@ describe("My Files settings and history", () => {
 });
 
 describe("Recent files view and tracking", () => {
+    it("records edits before an immediate save without counting external reloads", async () => {
+        const { plugin, file, workspace } = fixture();
+        const manager = new RecentFilesManager(plugin as any);
+        await manager.initialize();
+        manager.onload();
+        const note = file("Project/A.md");
+        const view = Object.assign(Object.create(MarkdownView.prototype), { file: note, data: "synced" });
+        const editor = { getValue: vi.fn(() => "synced") };
+        const edit = () => workspace.emit("editor-change", editor, view);
+        edit();
+        expect(manager.data.edited).toEqual([]);
+        editor.getValue.mockReturnValue("edited");
+        edit();
+        expect(manager.data.edited).toEqual([note.path]);
+        expect(manager.data.opened).toEqual([]);
+        edit();
+        workspace.emit("quick-preview", note);
+        expect(editor.getValue).toHaveBeenCalledTimes(2);
+        expect(manager.data.edited).toEqual([note.path]);
+        manager.settings.trackEdited = false;
+        manager.syncFeatures();
+        expect(workspace.count("editor-change")).toBe(0);
+        manager.dispose();
+    });
+
     it("tracks two lists across every switch combination and updates all existing views", async () => {
         const { plugin, show, workspace, file, openFile } = fixture();
         const manager = new RecentFilesManager(plugin as any);
