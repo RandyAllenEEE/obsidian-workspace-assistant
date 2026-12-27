@@ -4,6 +4,8 @@ export default {
     "Enter a non-negative delay.": "Enter a non-negative delay.",
 
     "Feature is disabled.": "Feature is disabled.",
+    "Workspace Assistant": "Workspace Assistant",
+    "Workspace Assistant description": "Manage file visibility and recent files, sidebar layouts, plugin startup, status bar items, and CSS snippets.",
     "Workspace Assistant Settings": "Workspace Assistant Settings",
 
     // My Files

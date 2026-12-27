@@ -4,7 +4,9 @@ export default {
     "Enter a non-negative delay.": "请输入非负延迟时间。",
 
     "Feature is disabled.": "功能已禁用。",
-    "Workspace Assistant Settings": "Workspace Assistant 设置",
+    "Workspace Assistant": "工作区助手",
+    "Workspace Assistant description": "管理文件夹可见性、最近文件、侧栏布局、插件启动、状态栏项目和 CSS 代码片段。",
+    "Workspace Assistant Settings": "工作区助手设置",
 
     // My Files
     "My Files": "我的文件",
@@ -81,9 +83,9 @@ export default {
 
     // My Plugins
     "My Plugins": "我的插件",
-    "Loading Workspace Assistant...": "正在加载 Workspace Assistant...",
+    "Loading Workspace Assistant...": "正在加载工作区助手...",
     "Loading Settings...": "正在加载设置...",
-    "Unloading Workspace Assistant...": "正在卸载 Workspace Assistant...",
+    "Unloading Workspace Assistant...": "正在卸载工作区助手...",
     "Starting {id} after a {type} delay": "延迟 {type} 后启动 {id}",
     "Failed to load plugin {id} after delay:": "延迟后加载插件 {id} 失败：",
     "Dual Configurations": "双重配置",
@@ -132,6 +134,8 @@ export default {
 
     // My Snippets
     "My Snippets": "我的片段",
+    "Loading MySnippets module...": "正在加载我的片段模块...",
+    "Unloading MySnippets module...": "正在卸载我的片段模块...",
     "Open snippets in status bar": "在状态栏打开代码片段",
     "Create new CSS snippet": "创建新的 CSS 代码片段",
     "Configure Snippets": "配置代码片段",

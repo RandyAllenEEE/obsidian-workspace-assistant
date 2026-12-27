@@ -13,7 +13,7 @@ import { renderSnippetsSettings } from "./snippets/settings-ui";
 import { SearchableTab, SettingsTree } from "./searchable-settings";
 import type { Fields } from "./searchable-settings";
 import en from "./i18n/locales/en";
-import { t } from "./i18n/helpers";
+import { localizePluginInfo, t } from "./i18n/helpers";
 
 import { SidebarManager } from "./sidebar/manager";
 import { renderSidebarSettings } from "./sidebar/settings-ui";
@@ -81,6 +81,7 @@ export default class AssistantPlugin extends Plugin {
             }
         });
 
+        localizePluginInfo(this);
         this.addSettingTab(new AssistantSettingsTab(this.app, this));
     }
 
