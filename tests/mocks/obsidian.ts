@@ -29,6 +29,11 @@ export const normalizePath = (path: string) => path.replace(/\\/g, "/");
 export const Keymap = { isModEvent: (event: MouseEvent) => event.ctrlKey || event.metaKey ? "tab" : false };
 export const setTooltip = (el: HTMLElement, text: string) => { el.title = text; };
 
+export class TFolder {
+    constructor(public path: string, public parent: TFolder | null = null) {}
+    isRoot() { return this.path === "/"; }
+}
+
 export class TFile {
     constructor(public path: string) {}
     get name() { return this.path.split("/").pop()!; }

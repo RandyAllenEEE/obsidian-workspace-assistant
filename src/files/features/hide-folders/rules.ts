@@ -22,6 +22,21 @@ export function parseRules(text: string, insensitive: boolean): string[] | null 
     return rules;
 }
 
+// One matcher for native rows, DOM fallback and Quick Explorer. Preserve the
+// original path suffix behavior for rules that contain more than one segment.
+export function folderMatcher(rules: string[], insensitive: boolean) {
+    const normalize = (value: string) => insensitive ? value.toLowerCase() : value;
+    const compiled = rules.map(raw => splitRule(normalize(raw.trim())))
+        .map(({mode, value}) => ({mode, value: value.trim()})).filter(rule => rule.value);
+    return (path: string) => {
+        const name = "/" + normalize(path);
+        return compiled.some(({mode, value}) => {
+            if (mode === "prefix") return name.includes("/" + value);
+            return name.endsWith(mode === "suffix" ? value : "/" + value);
+        });
+    };
+}
+
 // Match folder segments literally, even for names like "a.b" or "[docs]".
 export function ignoreFilter(rule: string, insensitive: boolean) {
     const { mode, value } = splitRule(rule);

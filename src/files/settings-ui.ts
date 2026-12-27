@@ -152,6 +152,7 @@ function renderFoldersSettings(containerEl: Fields, manager: HideFoldersFeature,
         name: "[EXPERIMENTAL] Compatibility: quick-explorer by pjeby",
         desc: "[WARNING: UNSTABLE] Also hide hidden folders in the https://github.com/pjeby/quick-explorer plugin. Not affiliated with quick-explorer's author.",
         control: { type: "toggle" },
-        path: "myFiles.hideFolders.enableCompatQuickExplorer"
+        path: "myFiles.hideFolders.enableCompatQuickExplorer",
+        onChanged: () => manager.processFolders(true)
     });
 }

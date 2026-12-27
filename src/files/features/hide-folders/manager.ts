@@ -1,9 +1,9 @@
 import { handleChange } from "../../../utils/settings/lifecycle";
-import { ignoreFilter, syncFilters, parseRules } from "./rules";
-import { App, debounce, EventRef, Notice, setIcon } from "obsidian";
+import { ignoreFilter, syncFilters, parseRules, folderMatcher } from "./rules";
+import { App, Notice, setIcon, type View } from "obsidian";
 import AssistantPlugin from "../../../main";
 import { HideFoldersSettings } from "../../types";
-import { CompatQuickExplorer, getFolderNameWithoutPrefix } from "./compat";
+import { anchorMenu, filterExplorer, type FilterHandle } from "./compat";
 import { t } from "../../../i18n/helpers";
 import { LifecycleScope } from "../../../utils/lifecycle";
 
@@ -15,23 +15,16 @@ type FolderStyleSnapshot = {
 
 const HIDDEN_FOLDER_CLASS = "obsidian-hide-folders--hidden";
 
-function escapeCssAttributeValue(value: string) {
-    return value
-        .replace(/\\/g, "\\\\")
-        .replace(/"/g, '\\"')
-        .replace(/\r/g, "\\D ")
-        .replace(/\n/g, "\\A ")
-        .replace(/\f/g, "\\C ");
-}
-
 export class HideFoldersFeature {
     app: App;
     plugin: AssistantPlugin;
     ribbonIconButton: HTMLElement | null = null;
     statusBarItem: HTMLElement | null = null;
-    mutationObserver: MutationObserver | null = null;
-    private layoutChangeRef: EventRef | null = null;
-    private renameEventRef: EventRef | null = null;
+    private filters = new Map<View, FilterHandle | null>();
+    private matches: (path: string) => boolean = () => false;
+    private observer: MutationObserver | null = null;
+    private menuDocuments = new Set<Document>();
+    private anchors = new Map<HTMLElement, () => void>();
     private scope = new LifecycleScope();
     private folderStyleSnapshots = new Map<HTMLElement, FolderStyleSnapshot>();
     private isLoaded = false;
@@ -45,74 +38,126 @@ export class HideFoldersFeature {
         return this.plugin.settings.myFiles.hideFolders;
     }
 
-    public processFolders = debounce(async (recheckPreviouslyHiddenFolders?: boolean) => {
+    processFolders(recheck = false) {
         if (!this.isLoaded || !this.settings.enabled) return;
+        const settings = this.settings;
+        this.matches = folderMatcher(settings.attachmentFolderNames, settings.matchCaseInsensitive);
+        if (recheck) this.restoreProcessedFolders();
+        this.syncViews(true);
+    }
 
-        if (recheckPreviouslyHiddenFolders) {
-            this.restoreProcessedFolders();
+    private syncViews(refresh = false) {
+        if (!this.isLoaded) return;
+        const { workspace } = this.app;
+        const enabled = this.settings.areFoldersHidden && this.settings.attachmentFolderNames.length > 0;
+        const leaves = enabled ? workspace.getLeavesOfType?.("file-explorer") ?? [] : [];
+        const views = new Set(leaves.filter(leaf => !leaf.isDeferred).map(leaf => leaf.view));
+
+        let changed = refresh;
+        for (const [view, handle] of this.filters) {
+            if (views.has(view)) continue;
+            changed = true;
+            this.filters.delete(view);
+            handle?.dispose();
+        }
+        for (const view of views) {
+            if (this.filters.has(view)) {
+                if (refresh) this.filters.get(view)?.refresh();
+                continue;
+            }
+            changed = true;
+            const handle = filterExplorer(view, path => this.matches(path), () => {
+                if (!handle || this.filters.get(view) !== handle) return;
+                this.filters.set(view, null);
+                handle.dispose();
+                this.observeRows();
+            });
+            this.filters.set(view, handle ?? null);
+            handle?.refresh();
         }
 
-        if (this.settings.attachmentFolderNames.length === 0) return;
+        const docs = new Set<Document>();
+        if (enabled && this.settings.enableCompatQuickExplorer) {
+            docs.add(document);
+            workspace.iterateAllLeaves?.(leaf => {
+                if (!leaf.isDeferred) docs.add(leaf.view.containerEl.ownerDocument);
+            });
+        }
+        if (changed || docs.size !== this.menuDocuments.size || [...docs].some(d => !this.menuDocuments.has(d))) {
+            this.menuDocuments = docs;
+            this.observeRows();
+        }
+    }
 
-        this.settings.attachmentFolderNames.forEach(folderName => {
-            if (getFolderNameWithoutPrefix(folderName).trim() === "") return;
-
-            const selectorString = [
-                this.getQuerySelectorStringForFolderName(folderName),
-                this.settings.enableCompatQuickExplorer ? CompatQuickExplorer.getAdditionalDocumentSelectorStringForFolder?.(folderName, this.settings) : null,
-            ].filter((o) => o != null).join(", ");
-
-            if (!selectorString) return;
-
-            try {
-                const folderElements = document.querySelectorAll<HTMLElement>(selectorString);
-
-                folderElements.forEach((folder) => {
-                    if (!folder) {
-                        return;
-                    }
-
-                    if (this.settings.areFoldersHidden) {
-                        this.rememberFolderStyles(folder);
-                        folder.addClass(HIDDEN_FOLDER_CLASS);
-                        folder.style.height = "0";
-                        folder.style.display = "none";
-                        folder.style.overflow = "hidden";
-                    } else if (this.folderStyleSnapshots.has(folder) || folder.hasClass(HIDDEN_FOLDER_CLASS)) {
-                        this.restoreFolder(folder);
-                    }
+    private observeRows() {
+        this.observer?.disconnect();
+        if (!this.menuDocuments.size && ![...this.filters.values()].includes(null)) {
+            this.observer = null;
+            this.applyRows();
+            return;
+        }
+        const observer = this.observer = new MutationObserver(records => {
+            if (records.some(record => {
+                if (record.type === "attributes") return true;
+                const target = record.target as Element;
+                if (target.closest?.(".qe-popup-menu, .nav-files-container")) return true;
+                return [...record.addedNodes, ...record.removedNodes].some(node => {
+                    const el = node as Element;
+                    const selector = ".qe-popup-menu, .nav-folder-title, .is-qe-folder";
+                    return el.matches?.(selector) || el.querySelector?.(selector);
                 });
-            } catch (e) {
-                console.error(`Failed to process folder ${folderName}:`, e);
-            }
+            })) this.applyRows();
         });
-    }, 100, false);
+        for (const [view, handle] of this.filters) {
+            if (!handle) observer.observe(view.containerEl, {
+                childList: true, subtree: true, attributeFilter: ["data-path"]
+            });
+        }
+        for (const doc of this.menuDocuments) {
+            observer.observe(doc.body, {childList: true, subtree: true, attributeFilter: ["data-file-path"]});
+        }
+        this.applyRows();
+    }
 
-    getQuerySelectorStringForFolderName(folderName: string) {
-        const rawFolderName = folderName.trim();
-        const folderNameWithoutPrefix = getFolderNameWithoutPrefix(folderName);
-        const escapedRawFolderName = escapeCssAttributeValue(rawFolderName);
-        const escapedFolderNameWithoutPrefix = escapeCssAttributeValue(folderNameWithoutPrefix);
-
-        if (folderName.toLowerCase().startsWith("endswith::")) {
-            return `*:has(> .nav-folder-title[data-path$="${escapedFolderNameWithoutPrefix}"${this.settings.matchCaseInsensitive ? " i" : ""}])`;
-        } else if (folderName.toLowerCase().startsWith("startswith::")) {
-            return `*:has(> .nav-folder-title[data-path^="${escapedFolderNameWithoutPrefix}"${this.settings.matchCaseInsensitive ? " i" : ""}]), *:has(> .nav-folder-title[data-path*="/${escapedFolderNameWithoutPrefix}"${this.settings.matchCaseInsensitive ? " i" : ""}])`;
-        } else {
-            return `*:has(> .nav-folder-title[data-path$="/${escapedRawFolderName}"${this.settings.matchCaseInsensitive ? " i" : ""}]), *:has(> .nav-folder-title[data-path="${escapedRawFolderName}"${this.settings.matchCaseInsensitive ? " i" : ""}])`;
+    private applyRows() {
+        if (!this.isLoaded) return;
+        const wanted = new Set<HTMLElement>();
+        for (const [view, handle] of this.filters) {
+            if (handle) continue;
+            for (const title of view.containerEl.querySelectorAll<HTMLElement>(".nav-folder-title[data-path]")) {
+                if (title.parentElement && this.matches(title.dataset.path!)) wanted.add(title.parentElement);
+            }
+        }
+        const menus = new Set<HTMLElement>();
+        for (const doc of this.menuDocuments) {
+            const rootMenu = doc.querySelector<HTMLElement>(".qe-popup-menu");
+            if (!rootMenu) continue;
+            for (const item of doc.querySelectorAll<HTMLElement>(".qe-popup-menu .is-qe-folder[data-file-path]")) {
+                if (!this.matches(item.dataset.filePath!)) continue;
+                wanted.add(item);
+                menus.add(rootMenu);
+            }
+        }
+        for (const [menu, undo] of this.anchors) {
+            if (!menus.has(menu)) { undo(); this.anchors.delete(menu); }
+        }
+        for (const menu of menus) {
+            if (!this.anchors.has(menu)) this.anchors.set(menu, anchorMenu(menu));
+        }
+        for (const row of this.folderStyleSnapshots.keys()) {
+            if (!wanted.has(row)) this.restoreFolder(row);
+        }
+        for (const row of wanted) {
+            this.rememberFolderStyles(row);
+            row.addClass(HIDDEN_FOLDER_CLASS);
+            row.style.display = "none";
         }
     }
 
     async toggleFunctionality() {
         this.settings.areFoldersHidden = !this.settings.areFoldersHidden;
-        if (this.ribbonIconButton) {
-            this.ribbonIconButton.ariaLabel = this.settings.areFoldersHidden ? t('Show hidden folders') : t('Hide hidden folders again');
-            setIcon(this.ribbonIconButton, this.settings.areFoldersHidden ? "eye" : "eye-off");
-        }
-        if (this.statusBarItem) {
-            this.statusBarItem.setText(this.settings.areFoldersHidden ? t('Configured folders are hidden') : "");
-        }
-        await this.processFolders();
+        this.updateUI();
+        this.processFolders(true);
         await this.plugin.saveSettings();
         await this.updateObsidianIgnoreList();
     }
@@ -161,13 +206,6 @@ export class HideFoldersFeature {
         // This adds a status bar item to the bottom of the app.
         this.statusBarItem = this.plugin.addStatusBarItem();
         this.statusBarItem.setText(this.settings.areFoldersHidden ? t('Configured folders are hidden') : "");
-    }
-
-    private scheduleProcessFolders(delay: number, recheckPreviouslyHiddenFolders?: boolean) {
-        this.scope.setTimer(() => {
-            if (!this.isLoaded) return;
-            this.processFolders(recheckPreviouslyHiddenFolders);
-        }, delay);
     }
 
     private rememberFolderStyles(folder: HTMLElement) {
@@ -219,81 +257,34 @@ export class HideFoldersFeature {
             this.statusBarItem = null;
         }
 
-        // Command is registered in main.ts
-
-        this.mutationObserver = new MutationObserver((mutationRecord) => {
-            const feClasses = [
-                "nav-folder",
-                "nav-files-container",
-            ];
-
-            const shouldTriggerProcessFolders = mutationRecord.some((record) => {
-                if (feClasses.some(c => record.target.parentElement?.classList.contains(c))) return true;
-                if (this.settings.enableCompatQuickExplorer && CompatQuickExplorer.shouldMutationRecordTriggerFolderReProcessing?.(record)) return true;
-
-                return false;
+        const { workspace, vault } = this.app;
+        const sync = () => this.syncViews();
+        this.scope.event(workspace, workspace.on("layout-change", sync));
+        this.scope.event(workspace, workspace.on("active-leaf-change", sync));
+        this.scope.event(vault, vault.on("rename", () => {
+            queueMicrotask(() => {
+                if (this.scope.isCurrent(loadToken)) this.processFolders(true);
             });
-
-            if (!shouldTriggerProcessFolders) return;
-            this.processFolders();
-        });
-        this.scope.add(() => {
-            this.mutationObserver?.disconnect();
-            this.mutationObserver = null;
-        });
-
-        // Optimization: Targeted observation
-        this.observeFileExplorers();
-
-        // Re-attach observer when layout changes (File Explorer might be closed/opened)
-        this.layoutChangeRef = this.app.workspace.on('layout-change', () => {
-            this.observeFileExplorers();
-            this.processFolders();
-        });
-        this.scope.event(this.app.workspace, this.layoutChangeRef);
-
-        // Rename Event
-        this.renameEventRef = this.app.vault.on("rename", () => {
-            this.scheduleProcessFolders(50); // Increased rename delay slightly
-        });
-        this.scope.event(this.app.vault, this.renameEventRef);
-
-        // Optimization: Check layoutReady first
-        if (this.app.workspace.layoutReady) {
-            if (this.settings.areFoldersHidden) {
-                this.scheduleProcessFolders(1000);
-            }
-        } else {
-            this.app.workspace.onLayoutReady(() => {
-                if (!this.scope.isCurrent(loadToken)) return;
-                if (!this.isLoaded || !this.settings.areFoldersHidden) return;
-                this.scheduleProcessFolders(1000);
-            });
-        }
-    }
-
-    observeFileExplorers() {
-        if (!this.settings.enabled) return;
-        if (!this.mutationObserver) return;
-        this.mutationObserver.disconnect();
-
-        const fileExplorers = document.querySelectorAll('.nav-files-container');
-        if (fileExplorers.length > 0) {
-            fileExplorers.forEach(container => {
-                this.mutationObserver?.observe(container, { childList: true, subtree: true });
-            });
-        }
+        }));
+        const ready = () => {
+            if (this.scope.isCurrent(loadToken)) this.processFolders(true);
+        };
+        if (workspace.layoutReady) ready();
+        else workspace.onLayoutReady(ready);
     }
 
     onunload() {
         if (!this.isLoaded) return;
-        console.log(t("Unloading Hide Folders"));
         this.isLoaded = false;
         this.scope.dispose();
-        this.renameEventRef = null;
-        this.layoutChangeRef = null;
+        this.observer?.disconnect();
+        this.observer = null;
+        for (const handle of this.filters.values()) handle?.dispose();
+        this.filters.clear();
+        this.menuDocuments.clear();
+        for (const undo of this.anchors.values()) undo();
+        this.anchors.clear();
         this.restoreProcessedFolders();
-
         this.ribbonIconButton?.remove();
         this.ribbonIconButton = null;
         this.statusBarItem?.remove();
