@@ -8,6 +8,8 @@ An all-in-one assistant plugin that integrates multiple powerful Obsidian plugin
 
 Reorder status bar items, sidebar views and ribbon icons in native lists. Use the CSS snippets menu to toggle a snippet or open its file. If a plugin stays disabled after a restart, check its saved startup rule in My Plugins.
 
+On desktop, Overlay Mode keeps the editor width steady during hover. Open a sidebar manually to dock it beside the editor. File Explorer now skips hidden folders during layout on supported versions of Obsidian.
+
 ## What's New in v3.1.0
 
 My Files brings folder visibility and two independent recent file lists together. Switch between opened and edited files inside a single sidebar view. Each history can be switched off separately.
@@ -20,7 +22,7 @@ Workspace Assistant provides **five independent modules**, each can be enabled o
 Manage your CSS snippets with ease through a convenient status bar menu.
 - Toggle snippets on/off with a single click
 - Quick access to snippet files
-- Create new snippets with templates
+- Create snippets from a template and keep your draft if the name is taken or the write fails
 - Reload snippets without restarting Obsidian
 - Glass menu effect option
 
@@ -32,6 +34,7 @@ Hide and show folders in your file explorer to reduce visual clutter.
 - Add hidden folders to Obsidian's exclusion list
 - Compatible with quick-explorer plugin
 - Track recently opened files and recently edited Markdown notes independently
+- Hover over a filename to see its vault-relative path in either list
 - Exclude paths, frontmatter tags or bookmarked files from both lists
 - Open, preview, drag and remove files from the list without modifying the notes
 
@@ -50,9 +53,9 @@ Customize your status bar by reordering and hiding elements.
 
 ### 📏 MySideBar - Advanced Sidebar Manager
 Complete control over your Obsidian sidebars, tabs, and ribbons.
-- **Auto Hide**: Automatically collapse and expand sidebars on hover.
-  - **Smart Pinning**: Manually expanding the sidebar "pins" it open.
-  - **Overlay Mode**: Sidebars slide over content without resizing the editor.
+- **Auto Hide** opens desktop sidebars on hover. The mobile drawers retain their native behavior.
+  - **Smart Pinning** keeps a manually opened sidebar docked, even when both sides are linked.
+  - **Overlay Mode** lets temporary sidebars float over the editor. This option is off by default.
 - **Contextual Groups**: Combine two sidebar tabs (Master & Slave) into a single functional unit.
   - **Split View**: Automatically open the Slave view below the Master view.
   - **Auto-Sort**: Slave tab automatically follows the Master tab.
@@ -103,11 +106,14 @@ cd obsidian-workspace-assistant
 # Install dependencies with Node.js 24
 npm ci
 
-# Build the plugin
+# Check and build the plugin
+npm test
+npx tsc --noEmit
+node .github/scripts/release.mjs verify
 npm run build
 ```
 
-The installable files are in `build/`.
+Copy `main.js`, `manifest.json` and `styles.css` from `build/` to the plugin directory in a test vault. Keep `data.json` and `recent-files.json` when upgrading.
 
 ### Publishing
 
@@ -127,24 +133,28 @@ Each module can be independently enabled or disabled in the plugin settings:
 
 #### MySnippets
 - Click the CSS snippet icon in the status bar
-- Use command palette: "Open snippets in status bar" or "Create new CSS snippet"
+- Use the command palette to open the snippets menu or create a snippet.
+- Enter a filename such as `Theme` or `Theme.css`. Both create `Theme.css` in the configured snippets folder. The first save creates the folder if needed.
 
 #### MyFiles
 - Configure folders to hide in settings
 - Click the ribbon icon or use the **Toggle visibility of hidden folders** command.
+- File Explorer has no public row filter. The plugin checks each view for compatible internal methods before filtering its folder list. If the methods are missing, the rows change shape or a refresh fails, only that view switches to hiding rendered rows. In this fallback mode, scrolling and keyboard navigation may still encounter gaps.
+- Turn off folder hiding to restore the original tree. Quick Explorer compatibility is optional. Existing user exclusions are preserved.
 - Use the **Open recent files** command to show the list or pair it with File Explorer in My SideBar. When both histories are active the switch appears inside the view. Turning off both hides the view and retains its binding.
 - Each list keeps 50 entries by default. Exclusions use one regular expression per line. Folder visibility is independent. Right-click a row to clear the current list or clear both in settings.
 - The plugin saves vault-relative paths and the last chosen list to `recent-files.json` in the plugin directory. Sync tools may copy this file. Concurrent histories from multiple devices are not merged.
 
 #### MyPlugins
 - Configure plugin loading modes in settings
-- Plugins will automatically load with the specified delay on startup
+- Plugins will automatically load with the specified delay on startup.
+- Switching mobile profiles reschedules pending starts according to the new rules. Plugins already running keep their current state.
 
 #### MyStatusBar
-- Configure element order and visibility in settings
+- Configure element order and visibility in settings. Items keep their existing IDs when another item of the same type appears at the start of the bar.
 
 #### MySideBar
-- **Auto Hide**: Enable "Auto Hide" for hover expansion.
+- Enable **Auto Hide** for hover expansion. With both sides linked, moving between them or typing in a sidebar search field keeps temporary sidebars open. After you leave, only temporary sidebars close.
 - **Contextual Groups**: Click "Add Group" to bind two views (e.g. Explorer + Outline).
 
 ---

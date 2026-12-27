@@ -5,6 +5,12 @@
 - Reorder status bar items, sidebar views and ribbon icons with native lists. Sorting within one group preserves the order of other groups.
 - Configure plugin startup delays, filters and recent file limits with native controls.
 - Toggle a CSS snippet and open its file through separate menu actions.
+- Filter hidden folders before File Explorer lays out its rows. An incompatible view falls back to hiding rendered rows.
+- Capture recent edits even when saving or switching notes immediately. Recent file paths still appear on hover.
+- Keep manually opened sidebars docked in Overlay Mode. Hovering, crossing sides and using a search field or menu respect the configured delays and pinned state.
+- Reapply mobile startup rules to pending plugins when switching profiles.
+- Preserve status bar IDs when a plugin inserts a new item before existing ones.
+- Accept snippet names with or without `.css`, create the snippets folder on demand and retain drafts after duplicate names or failed writes.
 - Requires Obsidian 1.13.4 or later.
 
 ## 3.1.0
