@@ -4,7 +4,7 @@ import { ignoreFilter, mergeFilters, parseRules, syncFilters } from "../src/file
 import { normalizeFilesSettings, createDefaultFilesSettings } from "../src/files/types";
 import { changeBinding } from "../src/sidebar/bindings";
 import type AssistantPlugin from "../src/main";
-import type { SidebarTabsSettings } from "../src/settings";
+import { normalizeSettings, type SidebarTabsSettings } from "../src/settings";
 
 test("batch and individual rules round trip using Windows line endings", () => {
     const values = ["attachments", "startsWith::_", "endsWith::_assets"];
@@ -65,4 +65,18 @@ test("failed unbind restores layout without erasing a later move", async () => {
     expect(tabs.bindings).toHaveLength(1);
     expect(tab.visible).toBe(false);
     expect(tab.order).toBe(3);
+});
+
+test("adopting a legacy 3.1.1 configuration leaves the user's exclusion list unowned", () => {
+    const saved = normalizeSettings();
+    const old = saved.myFiles.hideFolders;
+    old.addHiddenFoldersToObsidianIgnoreList = true;
+    old.attachmentFolderNames = ["图表", "startsWith::ABC", "endsWith::assets"];
+    saved.myFiles.recentFiles.omittedPaths = ["^Archive/"];
+    const legacy = JSON.parse(JSON.stringify(saved));
+    delete legacy.myFiles.hideFolders.ownedIgnoreFilters;
+    const upgraded = normalizeSettings(legacy);
+    expect(upgraded).toEqual(saved);
+    expect(normalizeSettings(upgraded)).toEqual(upgraded);
+    expect(legacy.myFiles.hideFolders).not.toHaveProperty("ownedIgnoreFilters");
 });

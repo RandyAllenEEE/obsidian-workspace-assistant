@@ -178,3 +178,32 @@ it("pauses an existing close timer when the pointer crosses a gap to a menu", ()
     expect(left.collapsed).toBe(true);
     feature.onunload();
 });
+
+it("preserves a manual pin when settings change during a pending hover", () => {
+    const {left, right, feature, move, layout, prefs} = setup();
+    move(999);
+    vi.advanceTimersByTime(20);
+    left.expand();
+    layout();
+    prefs.rightSidebar = false;
+    feature.updateSettings();
+    vi.advanceTimersByTime(400);
+    expect(right.expand).not.toHaveBeenCalled();
+    expect(left.collapsed).toBe(false);
+    expect(left.containerEl.hasClass("wa-hover-overlay")).toBe(false);
+    feature.onunload();
+    expect(left.collapse).not.toHaveBeenCalled();
+});
+
+it("cancels pending hovers when the user starts a drag or leaves the window", () => {
+    const {left, right, feature, move, editor} = setup();
+    move(1);
+    editor.dispatchEvent(new MouseEvent("mousemove",{clientX:1,clientY:100,bubbles:true,buttons:1}));
+    vi.advanceTimersByTime(100);
+    move(999);
+    document.dispatchEvent(new MouseEvent("mouseleave"));
+    vi.advanceTimersByTime(100);
+    expect(left.expand).not.toHaveBeenCalled();
+    expect(right.expand).not.toHaveBeenCalled();
+    feature.onunload();
+});

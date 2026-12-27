@@ -64,3 +64,26 @@ it("creates the configured snippets directory on first use only", async () => {
     expect(existing.vault.adapter.mkdir).not.toHaveBeenCalled();
     expect(existing.vault.create).toHaveBeenCalledOnce();
 });
+
+it("keeps a failed folder creation editable and accepts a corrected retry", async () => {
+    const {vault, button, modal, close, submit} = form("草稿.css");
+    vault.adapter.mkdir.mockRejectedValueOnce(new Error("read-only config"));
+    await submit();
+    expect(vault.create).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    expect(button.disabled).toBe(false);
+    expect(modal.contentEl.querySelector("textarea")?.value).toBe("body {}");
+    await submit();
+    expect(vault.create).toHaveBeenCalledExactlyOnceWith(".custom/snippets/草稿.css", "body {}");
+});
+
+it("does not create twice if the host fails to reload a newly saved snippet", async () => {
+    const {app, vault, close, submit} = form("retry.CSS.css");
+    app.customCss.requestLoadSnippets.mockRejectedValueOnce(new Error("host reload failed"));
+    await submit();
+    await submit();
+    expect(vault.create).toHaveBeenCalledExactlyOnceWith(".custom/snippets/retry.css", "body {}");
+    expect(close).toHaveBeenCalledOnce();
+    expect(app.openWithDefaultApp).not.toHaveBeenCalled();
+    expect(app.customCss.setCssEnabledStatus).not.toHaveBeenCalled();
+});

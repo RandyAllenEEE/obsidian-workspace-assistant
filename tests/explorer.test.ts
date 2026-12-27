@@ -120,3 +120,64 @@ it("updates a Quick Explorer popup outside the file explorer and restores its an
     expect(menu.style.top).toBe("30px");
     manager.onunload();
 });
+
+it("detaches an unexpected row format and keeps other file explorers filtered", async () => {
+    const {manager, leaves, explorer, hidden} = setup();
+    const row = document.body.createDiv();
+    const entry = row.createDiv();
+    entry.createDiv({cls:"nav-folder-title"}).dataset.path = hidden.path;
+    const changed = vi.fn(() => [{path: hidden.path}]);
+    const extra = {containerEl:row, getSortedFolderItems:changed, requestSort:vi.fn()};
+    leaves.push({view:extra});
+    await manager.onload();
+    expect(extra.getSortedFolderItems()).toEqual([{path:hidden.path}]);
+    await tick();
+    expect(extra.getSortedFolderItems).toBe(changed);
+    expect(entry.style.display).toBe("none");
+    expect(explorer.getSortedFolderItems()).toHaveLength(2);
+    manager.onunload();
+    expect(entry.style.display).toBe("");
+});
+
+it("handles a restored deferred explorer and ignores a fallback queued before unload", async () => {
+    const {manager, leaves, explorer, original} = setup();
+    Object.assign(leaves[0], {isDeferred:true});
+    await manager.onload();
+    expect(explorer.getSortedFolderItems).toBe(original);
+    Object.assign(leaves[0], {isDeferred:false});
+    manager.processFolders();
+    expect(explorer.getSortedFolderItems()).toHaveLength(2);
+    original.mockReturnValueOnce([{}] as any);
+    explorer.getSortedFolderItems();
+    manager.onunload();
+    await tick();
+    expect(explorer.getSortedFolderItems).toBe(original);
+    expect(document.querySelector(".obsidian-hide-folders--hidden")).toBeNull();
+});
+
+it("restores a dismissed Quick Explorer menu before anchoring its replacement", async () => {
+    const { manager } = setup();
+    manager.settings.enableCompatQuickExplorer = true;
+    const createMenu = () => {
+        const menu = document.body.createDiv({cls: "qe-popup-menu"});
+        menu.style.top = "23px";
+        menu.style.bottom = "2px";
+        const row = menu.createDiv({cls:"is-qe-folder"});
+        row.dataset.filePath = "Project/Attachments";
+        return {menu, row};
+    };
+    await manager.onload();
+    const first = createMenu();
+    await tick();
+    expect(first.row.style.display).toBe("none");
+    first.menu.remove();
+    const second = createMenu();
+    await tick();
+    expect(first.menu.style.top).toBe("23px");
+    expect(first.menu.style.bottom).toBe("2px");
+    expect(first.row.style.display).toBe("");
+    expect(second.row.style.display).toBe("none");
+    manager.onunload();
+    expect(second.menu.style.top).toBe("23px");
+    expect(second.row.style.display).toBe("");
+});
