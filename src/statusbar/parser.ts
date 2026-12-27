@@ -13,47 +13,31 @@ import { StatusBarElement } from "./types";
  * @returns {StatusBarElement[]}
  */
 export function getStatusBarElements(statusBar: Element): StatusBarElement[] {
-    const elements: StatusBarElement[] = [];
-    const pluginElementCount: { [key: string]: number } = {};
+    const attribute = "data-statusbar-organizer-id";
+    const children = Array.from(statusBar.children) as HTMLElement[];
+    const reserved = new Map<string, HTMLElement>();
+    const maxIndex = new Map<string, number>();
 
-    Array.from(statusBar.children).forEach(element => {
-        let id = element.getAttribute("data-statusbar-organizer-id");
-        let name, index;
-        if (id == null) {
-            name = Array
-                .from(element.classList)
-                .filter(x => !ignoredClasses.includes(x))
-                .join('-');
+    // Keep every valid existing assignment, even when a plugin prepends a new item.
+    for (const element of children) {
+        const id = element.getAttribute(attribute);
+        if (!id || reserved.has(id)) continue;
+        const { name, index } = parseElementId(id);
+        if (!Number.isSafeInteger(index) || index < 1 || id !== generateElementId(name, index)) continue;
+        reserved.set(id, element);
+        maxIndex.set(name, Math.max(index, maxIndex.get(name) ?? 0));
+    }
 
-            index =
-                (name in pluginElementCount)
-                    ? pluginElementCount[name] + 1
-                    : 1;
-
-            id = generateElementId(name, index);
-            element.setAttribute("data-statusbar-organizer-id", id);
-        } else {
-            const parsed = parseElementId(id);
-            name = parsed.name;
-            index = parsed.index;
-        }
-
-        pluginElementCount[name] = Math.max(
-            index,
-            name in pluginElementCount
-                ? pluginElementCount[name]
-                : 0
-        );
-
-        elements.push({
-            name: name,
-            index: index,
-            id: id,
-            element: element as HTMLElement
-        });
+    return children.map(element => {
+        const id = element.getAttribute(attribute);
+        if (id && reserved.get(id) === element) return { ...parseElementId(id), id, element };
+        const name = Array.from(element.classList).filter(c => !ignoredClasses.includes(c)).join("-");
+        const index = (maxIndex.get(name) ?? 0) + 1;
+        maxIndex.set(name, index);
+        const newId = generateElementId(name, index);
+        element.setAttribute(attribute, newId);
+        return { name, index, id: newId, element };
     });
-
-    return elements;
 }
 
 /**
