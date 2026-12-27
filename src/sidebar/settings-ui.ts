@@ -83,29 +83,32 @@ function renderAutoHideSettings(containerEl: Fields, manager: SidebarManager) {
         name: "Left sidebar hover",
         desc: "Enables the expansion and collapsing of the left sidebar on hover.",
         control: { type: "toggle" },
-        path: "mySideBar.autoHide.leftSidebar"
+        path: "mySideBar.autoHide.leftSidebar",
+        onChanged: () => manager.autoHideFeature.updateSettings()
     });
 
     fieldsFor(containerEl, settingsOf(plugin)).field({
         name: "Right sidebar hover",
-        desc: "Enables the expansion and collapsing of the right sidebar on hover. Only collapses the right panel unless you have a right ribbon.",
+        desc: "Enables the expansion and collapsing of the right sidebar on hover.",
         control: { type: "toggle" },
-        path: "mySideBar.autoHide.rightSidebar"
+        path: "mySideBar.autoHide.rightSidebar",
+        onChanged: () => manager.autoHideFeature.updateSettings()
     });
 
     fieldsFor(containerEl, settingsOf(plugin)).field({
         name: "Sync left and right",
         desc: "If enabled, hovering over the right sidebar will also expand the left sidebar at the same time, and vice versa. (Left and Right sidebar must both be enabled above)",
         control: { type: "toggle" },
-        path: "mySideBar.autoHide.syncLeftRight"
+        path: "mySideBar.autoHide.syncLeftRight",
+        onChanged: () => manager.autoHideFeature.updateSettings()
     });
 
     fieldsFor(containerEl, settingsOf(plugin)).field({
         name: "Overlay mode",
-        desc: "When enabled, sidebars will slide over the main content without affecting the layout. When disabled, sidebars will expand by pushing content.",
+        desc: "Hover to preview a sidebar over the editor. Manually opened sidebars stay docked beside the editor.",
         control: { type: "toggle" },
         path: "mySideBar.autoHide.overlayMode",
-        onChanged: value => { document.body.toggleClass("sidebar-overlay-mode", value); }
+        onChanged: () => manager.autoHideFeature.updateSettings()
     });
 
     containerEl = containerEl.section("Behavior");
@@ -115,6 +118,7 @@ function renderAutoHideSettings(containerEl: Fields, manager: SidebarManager) {
         desc: "Specify the number of pixels from the left edge of the editor that will trigger the left sidebar to open on hover (must be greater than 0)",
         control: { type: "number", min: 1, step: 1 },
         path: "mySideBar.autoHide.leftSideBarPixelTrigger",
+        onChanged: () => manager.autoHideFeature.updateSettings(),
         validationMessage: t("Enter a positive integer."),
         validate: value => Number.isSafeInteger(value) && value > 0
     });
@@ -124,6 +128,7 @@ function renderAutoHideSettings(containerEl: Fields, manager: SidebarManager) {
         desc: "Specify the number of pixels from the right edge of the editor that will trigger the right sidebar to open on hover (must be greater than 0)",
         control: { type: "number", min: 1, step: 1 },
         path: "mySideBar.autoHide.rightSideBarPixelTrigger",
+        onChanged: () => manager.autoHideFeature.updateSettings(),
         validationMessage: t("Enter a positive integer."),
         validate: value => Number.isSafeInteger(value) && value > 0
     });
@@ -135,6 +140,7 @@ function renderAutoHideSettings(containerEl: Fields, manager: SidebarManager) {
         desc: "The delay in milliseconds before the sidebar collapses after the mouse has left. Enter '0' to disable delay.",
         control: { type: "number", min: 0, step: 1 },
         path: "mySideBar.autoHide.sidebarDelay",
+        onChanged: () => manager.autoHideFeature.updateSettings(),
         validationMessage: t("Enter a non-negative integer."),
         validate: value => Number.isSafeInteger(value) && value >= 0
     });
@@ -144,6 +150,7 @@ function renderAutoHideSettings(containerEl: Fields, manager: SidebarManager) {
         desc: "The delay in milliseconds before the sidebar expands after hovering. Default is 200ms.",
         control: { type: "number", min: 0, step: 1 },
         path: "mySideBar.autoHide.sidebarExpandDelay",
+        onChanged: () => manager.autoHideFeature.updateSettings(),
         validationMessage: t("Enter a non-negative integer."),
         validate: value => Number.isSafeInteger(value) && value >= 0
     });
@@ -155,7 +162,7 @@ function renderAutoHideSettings(containerEl: Fields, manager: SidebarManager) {
         path: "mySideBar.autoHide.expandCollapseSpeed",
         validationMessage: t("Enter a positive integer."),
         validate: value => Number.isSafeInteger(value) && value > 0,
-        onChanged: () => manager.autoHideFeature.updateCSSVariables()
+        onChanged: () => manager.autoHideFeature.updateSettings()
     });
 
     containerEl = containerEl.section("Appearance");
@@ -167,7 +174,7 @@ function renderAutoHideSettings(containerEl: Fields, manager: SidebarManager) {
         path: "mySideBar.autoHide.leftSidebarMaxWidth",
         validationMessage: t("Enter a positive integer."),
         validate: value => Number.isSafeInteger(value) && value > 0,
-        onChanged: () => manager.autoHideFeature.updateCSSVariables()
+        onChanged: () => manager.autoHideFeature.updateSettings()
     });
 
     fieldsFor(containerEl, settingsOf(plugin)).field({
@@ -177,7 +184,7 @@ function renderAutoHideSettings(containerEl: Fields, manager: SidebarManager) {
         path: "mySideBar.autoHide.rightSidebarMaxWidth",
         validationMessage: t("Enter a positive integer."),
         validate: value => Number.isSafeInteger(value) && value > 0,
-        onChanged: () => manager.autoHideFeature.updateCSSVariables()
+        onChanged: () => manager.autoHideFeature.updateSettings()
     });
 }
 

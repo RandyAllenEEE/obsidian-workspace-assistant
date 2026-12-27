@@ -146,3 +146,23 @@ STATUS BAR MENU
 .is-mobile .wa-recent-row .wa-recent-remove {
     opacity: 1;
 }
+
+/* Only an automatically opened desktop dock may float over the editor. */
+.workspace-split.wa-hover-enabled:not(.is-collapsed) {
+    max-width: var(--wa-sidebar-limit);
+}
+
+.workspace-split.wa-hover-overlay {
+    position: absolute;
+    inset-block: 0;
+    z-index: var(--layer-sidedock, 10);
+    box-shadow: var(--shadow-s);
+}
+
+.workspace-split.wa-hover-overlay.mod-left-split {
+    left: var(--wa-ribbon-width, var(--ribbon-width));
+}
+
+.workspace-split.wa-hover-overlay.mod-right-split {
+    right: 0;
+}

@@ -1,430 +1,278 @@
-import { App, EventRef } from "obsidian";
-import AssistantPlugin from "../../main";
-import { ExtendedWorkspaceSplit, ExtendedWorkspaceRibbon } from "../types";
+import { Platform, type App, type Workspace } from "obsidian";
+import type AssistantPlugin from "../../main";
+import { LifecycleScope } from "../../utils/lifecycle";
+import { splitContainer } from "../split-compat";
 
-class SidebarSideController {
-    side: 'left' | 'right';
-    app: App;
-    plugin: AssistantPlugin;
-    split: ExtendedWorkspaceSplit;
-    isHovering: boolean = false;
-    isAutoExpanded: boolean = false;
-    expandTimer: number | null = null;
-    collapseTimer: number | null = null;
+type Side = {
+    name: "left" | "right";
+    dock: Workspace["leftSplit"];
+    el: HTMLElement;
+    inside: boolean;
+    temporary: boolean;
+    collapsed: boolean;
+    openTimer?: number;
+    closeTimer?: number;
+    transition: number;
+};
 
-    // Callbacks for unified coordination
-    onExpand: () => void;
-    onCollapse: () => void;
-
-    constructor(
-        side: 'left' | 'right',
-        app: App,
-        plugin: AssistantPlugin,
-        split: ExtendedWorkspaceSplit,
-        onExpand: () => void,
-        onCollapse: () => void
-    ) {
-        this.side = side;
-        this.app = app;
-        this.plugin = plugin;
-        this.split = split;
-        this.onExpand = onExpand;
-        this.onCollapse = onCollapse;
-    }
-
-    get settings() {
-        return this.plugin.settings.mySideBar.autoHide;
-    }
-
-    get isSideEnabled() {
-        return this.side === 'left' ? this.settings.leftSidebar : this.settings.rightSidebar;
-    }
-
-    get pixelTrigger() {
-        return this.side === 'left' ? this.settings.leftSideBarPixelTrigger : this.settings.rightSideBarPixelTrigger;
-    }
-
-    expand() {
-        if (this.split.collapsed) this.isAutoExpanded = true;
-        this.split.expand();
-        this.isHovering = true;
-    }
-
-    collapse() {
-        if (this.isAutoExpanded) {
-            this.split.collapse();
-            this.isAutoExpanded = false;
-        }
-        this.isHovering = false;
-    }
-
-    cancelTimers() {
-        if (this.expandTimer) { clearTimeout(this.expandTimer); this.expandTimer = null; }
-        if (this.collapseTimer) { clearTimeout(this.collapseTimer); this.collapseTimer = null; }
-    }
-
-    // Event Handlers
-    onMouseEnter = () => {
-        this.isHovering = true;
-        this.split.containerEl.addClass('hovered');
-        this.cancelTimers(); // Successfully entered
-    }
-
-    onMouseMove = () => {
-        this.split.containerEl.addClass('hovered');
-    }
-
-    onMouseLeave = (event: MouseEvent) => {
-        const target = event.relatedTarget as HTMLElement;
-        if (target && (target.closest('.workspace-tab-header-container-inner') ||
-            (target.hasClass && target.hasClass('menu')) ||
-            target?.classList?.contains('menu') ||
-            target?.closest('.menu'))) {
-            return;
-        }
-
-        if (this.isSideEnabled) {
-            this.isHovering = false;
-            this.split.containerEl.removeClass('hovered');
-
-            if (this.collapseTimer) clearTimeout(this.collapseTimer);
-            this.collapseTimer = window.setTimeout(() => {
-                if (!this.isHovering) {
-                    this.onCollapse();
-                }
-                this.collapseTimer = null;
-            }, this.settings.sidebarDelay);
-        }
-    }
-
-    cleanup() {
-        this.cancelTimers();
-        if (this.split && this.split.containerEl) {
-            this.split.containerEl.removeClass('hovered');
-            this.split.containerEl.removeEventListener("mouseenter", this.onMouseEnter);
-            this.split.containerEl.removeEventListener("mousemove", this.onMouseMove);
-            this.split.containerEl.removeEventListener("mouseleave", this.onMouseLeave);
-        }
-    }
-
-    attach() {
-        if (this.split && this.split.containerEl) {
-            this.split.containerEl.addEventListener("mouseenter", this.onMouseEnter);
-            this.split.containerEl.addEventListener("mousemove", this.onMouseMove);
-            this.split.containerEl.addEventListener("mouseleave", this.onMouseLeave);
-        }
-    }
-}
+const popup = ".modal-container, .prompt, .menu, .popover, .suggestion-container";
+const editable = "input, textarea, select, [contenteditable=true]";
 
 export class AutoHideFeature {
-    app: App;
-    plugin: AssistantPlugin;
+    private readonly scope = new LifecycleScope();
+    private sides: Side[] = [];
+    private running = false;
+    private ribbon?: HTMLElement;
+    private bounds?: DOMRect;
 
-    private layoutChangeRef: EventRef | null = null;
-    private isLoading = false;
-    private isInitialized = false;
-    private loadGeneration = 0;
+    constructor(private readonly app: App, private readonly plugin: AssistantPlugin) {}
 
-    leftRibbon: ExtendedWorkspaceRibbon;
+    private get settings() { return this.plugin.settings.mySideBar.autoHide; }
 
-    leftController: SidebarSideController;
-    rightController: SidebarSideController;
-
-    // Additional Handlers
-    leftRibbonMouseEnterHandler: () => void;
-    documentClickHandler: (e: MouseEvent) => void;
-    documentMouseLeaveHandler: (e: MouseEvent) => void;
-    mouseMoveHandler: (event: MouseEvent) => void;
-
-    resizeObserver: ResizeObserver | null = null;
-    editorWidth: number = 0;
-    private rafId: number | null = null;
-
-    constructor(app: App, plugin: AssistantPlugin) {
-        this.app = app;
-        this.plugin = plugin;
-    }
-
-    get settings() {
-        return this.plugin.settings.mySideBar.autoHide;
+    private enabled(side: Side) {
+        return side.name === "left" ? this.settings.leftSidebar : this.settings.rightSidebar;
     }
 
     onload() {
-        if (this.isLoading || this.isInitialized || !this.settings.enabled) return;
-        this.isLoading = true;
-        const generation = ++this.loadGeneration;
-
-        if (this.settings.overlayMode) {
-            document.body.classList.add("sidebar-overlay-mode");
-        }
-        document.body.classList.remove("obsidian-workspace-assistant-overlay-mode");
-        document.body.classList.add("open-sidebar-hover-plugin");
-        this.updateCSSVariables();
-
-        const runInit = () => {
-            if (generation !== this.loadGeneration) return;
-            if (!this.isLoading) return;
-            this.init();
+        if (this.running || Platform.isMobile || !this.settings.enabled) return;
+        this.running = true;
+        this.scope.reset();
+        const token = this.scope.token();
+        const { workspace } = this.app;
+        const ready = () => {
+            if (this.scope.isCurrent(token)) this.attach(workspace);
         };
-
-        if (this.app.workspace.layoutReady) runInit();
-        else this.app.workspace.onLayoutReady(runInit);
+        if (workspace.layoutReady) ready();
+        else workspace.onLayoutReady(ready);
     }
 
-    init() {
-        if (this.isInitialized) return;
-        this.isLoading = false;
-        this.isInitialized = true;
-
-        const leftSplit = this.app.workspace.leftSplit as unknown as ExtendedWorkspaceSplit;
-        const rightSplit = this.app.workspace.rightSplit as unknown as ExtendedWorkspaceSplit;
-        this.leftRibbon = this.app.workspace.leftRibbon as unknown as ExtendedWorkspaceRibbon;
-
-        // Initialize Controllers
-        this.leftController = new SidebarSideController('left', this.app, this.plugin, leftSplit,
-            () => { // Expand Callback
-                if (this.settings.syncLeftRight && this.settings.rightSidebar) {
-                    this.expandBoth();
-                } else {
-                    this.leftController.expand();
-                }
-            },
-            () => { // Collapse Callback
-                if (this.settings.syncLeftRight && this.settings.rightSidebar) {
-                    this.collapseBoth();
-                } else {
-                    this.leftController.collapse();
-                }
-            }
-        );
-
-        this.rightController = new SidebarSideController('right', this.app, this.plugin, rightSplit,
-            () => { // Expand Callback
-                if (this.settings.syncLeftRight && this.settings.leftSidebar) {
-                    this.expandBoth();
-                } else {
-                    this.rightController.expand();
-                }
-            },
-            () => { // Collapse Callback
-                if (this.settings.syncLeftRight && this.settings.leftSidebar) {
-                    this.collapseBoth();
-                } else {
-                    this.rightController.collapse();
-                }
-            }
-        );
-
-        // Attach Controller Listeners
-        this.leftController.attach();
-        this.rightController.attach();
-
-        // Initialize extra handlers
-        this.initializeHandlers();
-        this.updateEditorDimensions();
-
-        // Add global event listeners
-        document.addEventListener("mousemove", this.mouseMoveHandler);
-        document.addEventListener("mouseleave", this.documentMouseLeaveHandler);
-        document.addEventListener("click", this.documentClickHandler);
-
-        // Resize Observer for efficient width calculation
-        this.resizeObserver = new ResizeObserver(() => {
-            this.updateEditorDimensions();
-        });
-        this.resizeObserver.observe(this.app.workspace.containerEl);
-
-        if (this.leftRibbon && this.leftRibbon.containerEl) {
-            this.leftRibbon.containerEl.addEventListener("mouseenter", this.leftRibbonMouseEnterHandler);
+    private attach(workspace: Workspace) {
+        const { scope } = this;
+        // Use the public dock API for state and actions. Only the element used
+        // for hit testing and scoped styles is an optional host detail.
+        for (const name of ["left", "right"] as const) {
+            const dock = name === "left" ? workspace.leftSplit : workspace.rightSplit;
+            const el = splitContainer(dock);
+            if (!el) continue;
+            const side: Side = { name, dock, el, collapsed: dock.collapsed,
+                temporary: false, inside: false, transition: 0 };
+            this.sides.push(side);
+            scope.dom(el, "mouseenter", () => this.enter(side));
+            scope.dom(el, "mouseleave", event => this.leave(side, event.relatedTarget));
+            scope.dom(el, "focusin", () => this.cancelCloseGroup(side));
+            scope.dom(el, "focusout", () => this.scheduleClose(side));
+        }
+        if (!this.sides.length) return;
+        const root = workspace.containerEl;
+        const doc = root.ownerDocument;
+        this.ribbon = splitContainer(workspace.leftRibbon);
+        const left = this.sides.find(side => side.name === "left");
+        if (left && this.ribbon) {
+            scope.dom(this.ribbon, "mouseenter", () => {
+                this.enter(left);
+                this.scheduleOpen(left);
+            });
+            scope.dom(this.ribbon, "mouseleave", e => this.leave(left, e.relatedTarget));
         }
 
-        // Manual Toggle Logic: Reset auto flags if collapsed manually
-        this.layoutChangeRef = this.app.workspace.on('layout-change', () => {
-            if (this.leftController.split.collapsed) this.leftController.isAutoExpanded = false;
-            if (this.rightController.split.collapsed) this.rightController.isAutoExpanded = false;
+        const measure = () => {
+            this.bounds = root.getBoundingClientRect();
+            this.updatePlacement();
+        };
+        measure();
+        if (typeof ResizeObserver !== "undefined") {
+            const resize = new ResizeObserver(measure);
+            resize.observe(root);
+            if (this.ribbon) resize.observe(this.ribbon);
+            scope.add(() => resize.disconnect());
+        }
+        scope.event(workspace, workspace.on("layout-change", () => {
+            for (const side of this.sides) this.syncNativeState(side);
+        }));
+        scope.dom(doc, "mousemove", event => this.onMove(event));
+        scope.dom(doc, "mouseleave", () => {
+            for (const side of this.sides) this.leave(side, null);
         });
+        scope.dom(doc, "click", event => {
+            const target = event.target as Element;
+            if (target.closest?.(popup) || this.sides.some(s => s.el.contains(target))) return;
+            for (const side of this.sides) this.leave(side, null);
+        });
+    }
+
+    private syncNativeState(side: Side) {
+        if (side.collapsed === side.dock.collapsed) return;
+        // Native toggles, commands and workspace restoration take precedence.
+        this.cancelTimers(side);
+        side.collapsed = side.dock.collapsed;
+        side.temporary = side.inside = false;
+        side.transition++;
+        side.el.removeClass("wa-hover-overlay");
+    }
+
+    private onMove(event: MouseEvent) {
+        const rect = this.bounds;
+        if (!rect) return;
+        const target = event.target as Element;
+        const blocked = event.buttons !== 0 || !!target.closest?.(popup) ||
+            !this.app.workspace.containerEl.contains(target) ||
+            event.clientY < rect.top || event.clientY > rect.bottom;
+        for (const side of this.sides) {
+            if (!this.enabled(side)) continue;
+            this.syncNativeState(side);
+            const left = side.name === "left";
+            const distance = left ? event.clientX - rect.left : rect.right - event.clientX;
+            const threshold = left ? this.settings.leftSideBarPixelTrigger : this.settings.rightSideBarPixelTrigger;
+            const inRibbon = left && this.ribbon?.contains(target);
+            if (!blocked && (inRibbon || (distance >= 0 && distance <= threshold))) {
+                this.scheduleOpen(side);
+            } else {
+                this.cancelOpen(side);
+                // A dock may open under a stationary pointer without mouseenter.
+                if (side.temporary && !blocked && !side.inside && !side.el.contains(target)) {
+                    this.scheduleClose(side);
+                }
+            }
+        }
+    }
+
+    private enter(side: Side) {
+        if (!this.enabled(side)) return;
+        side.inside = true;
+        this.cancelCloseGroup(side);
+    }
+
+    private leave(side: Side, target: EventTarget | null) {
+        this.cancelOpen(side);
+        side.inside = false;
+        if ((target as Element | null)?.closest?.(popup)) return;
+        this.scheduleClose(side);
+    }
+
+    private scheduleOpen(side: Side) {
+        if (!this.enabled(side) || !side.dock.collapsed || side.openTimer !== undefined) return;
+        side.openTimer = window.setTimeout(() => {
+            side.openTimer = undefined;
+            if (!this.enabled(side) || !side.dock.collapsed) return;
+            this.cancelCloseGroup(side);
+            for (const other of this.group(side)) {
+                this.cancelOpen(other);
+                if (other.dock.collapsed) this.setTemporary(other, true);
+            }
+        }, this.settings.sidebarExpandDelay);
+    }
+
+    private group(side: Side) {
+        return this.settings.syncLeftRight && this.enabled(side)
+            ? this.sides.filter(s => this.enabled(s)) : [side];
+    }
+
+    private cancelCloseGroup(side: Side) {
+        for (const s of this.group(side)) {
+            window.clearTimeout(s.closeTimer);
+            s.closeTimer = undefined;
+        }
+    }
+
+    private scheduleClose(side: Side) {
+        if (!this.enabled(side)) return;
+        const group = this.group(side);
+        if (!group.some(s => s.temporary) || group.some(s => s.inside || s.closeTimer !== undefined)) return;
+        side.closeTimer = window.setTimeout(() => {
+            side.closeTimer = undefined;
+            const current = this.group(side);
+            const focus = side.el.ownerDocument.activeElement;
+            if (current.some(s => s.inside || (s.el.contains(focus) && focus?.closest(editable)))) return;
+            for (const s of current) {
+                if (s.temporary) this.setTemporary(s, false);
+            }
+        }, this.settings.sidebarDelay);
+    }
+
+    private cancelOpen(side: Side) {
+        window.clearTimeout(side.openTimer);
+        side.openTimer = undefined;
+    }
+
+    private cancelTimers(side: Side) {
+        this.cancelOpen(side);
+        window.clearTimeout(side.closeTimer);
+        side.closeTimer = undefined;
+    }
+
+    private setTemporary(side: Side, open: boolean) {
+        const { dock, el } = side;
+        const transition = ++side.transition;
+        side.temporary = open;
+        side.collapsed = !open;
+        if (open) el.toggleClass("wa-hover-overlay", this.settings.overlayMode);
+        const before = el.getAnimations?.() ?? [];
+        if (open) dock.expand();
+        else dock.collapse();
+
+        // Only adjust new animations on this dock, never Element.animate or
+        // unrelated theme animations. Keep overlays out of flow while closing.
+        const pending: Promise<Animation>[] = [];
+        for (const animation of el.getAnimations?.() ?? []) {
+            if (before.includes(animation)) continue;
+            try {
+                const effect = animation.effect as KeyframeEffect | null;
+                if (!effect?.getKeyframes().some(frame => "width" in frame || "transform" in frame)) continue;
+                if (effect.getTiming().duration !== 0) effect.updateTiming({ duration: this.settings.expandCollapseSpeed });
+                pending.push(animation.finished);
+            } catch { /* Retain native timing on older webviews. */ }
+        }
+        const finish = () => {
+            if (!open && transition === side.transition) el.removeClass("wa-hover-overlay");
+        };
+        if (pending.length) void Promise.allSettled(pending).then(finish);
+        else finish();
+    }
+
+    private updatePlacement() {
+        for (const side of this.sides) {
+            const left = side.name === "left";
+            const enabled = this.enabled(side);
+            const limit = left ? this.settings.leftSidebarMaxWidth : this.settings.rightSidebarMaxWidth;
+            side.el.toggleClass("wa-hover-enabled", enabled);
+            side.el.toggleClass("wa-hover-overlay", enabled && side.temporary && this.settings.overlayMode);
+            if (enabled) {
+                side.el.style.setProperty("--wa-sidebar-limit", limit + "px");
+                if (left) side.el.style.setProperty("--wa-ribbon-width", (this.ribbon?.offsetWidth ?? 0) + "px");
+            } else this.clearStyle(side);
+        }
+    }
+
+    private clearStyle(side: Side) {
+        side.el.removeClass("wa-hover-enabled");
+        side.el.removeClass("wa-hover-overlay");
+        side.el.style.removeProperty("--wa-sidebar-limit");
+        side.el.style.removeProperty("--wa-ribbon-width");
+    }
+
+    updateSettings() {
+        for (const side of this.sides) {
+            this.cancelTimers(side);
+            if (!this.enabled(side)) {
+                side.inside = false;
+                if (side.temporary) this.setTemporary(side, false);
+            }
+        }
+        this.updatePlacement();
+        for (const side of this.sides) if (!side.inside) this.scheduleClose(side);
     }
 
     onunload() {
-        this.isLoading = false;
-        this.loadGeneration++;
-
-        document.body.classList.remove("sidebar-overlay-mode");
-        document.body.classList.remove("obsidian-workspace-assistant-overlay-mode");
-        document.body.classList.remove("open-sidebar-hover-plugin");
-
-        // Remove CSS variables style element
-        const styleEl = document.getElementById('obsidian-workspace-assistant-sidebar-variables');
-        if (styleEl) styleEl.remove();
-
-        if (!this.isInitialized) return;
-
-        this.leftController?.cleanup();
-        this.rightController?.cleanup();
-
-        document.removeEventListener("mousemove", this.mouseMoveHandler);
-        if (this.documentClickHandler) document.removeEventListener("click", this.documentClickHandler);
-        if (this.documentMouseLeaveHandler) document.removeEventListener("mouseleave", this.documentMouseLeaveHandler);
-
-        if (this.leftRibbon && this.leftRibbon.containerEl) {
-            this.leftRibbon.containerEl.removeEventListener("mouseenter", this.leftRibbonMouseEnterHandler);
+        if (!this.running) return;
+        this.running = false;
+        this.scope.dispose();
+        for (const side of this.sides) {
+            this.cancelTimers(side);
+            if (side.temporary && !side.dock.collapsed) side.dock.collapse();
+            side.transition++;
+            this.clearStyle(side);
         }
-
-        if (this.resizeObserver) {
-            this.resizeObserver.disconnect();
-            this.resizeObserver = null;
-        }
-        if (this.rafId) {
-            cancelAnimationFrame(this.rafId);
-            this.rafId = null;
-        }
-
-        if (this.layoutChangeRef) {
-            this.app.workspace.offref(this.layoutChangeRef);
-            this.layoutChangeRef = null;
-        }
-
-        this.isInitialized = false;
-    }
-
-    updateEditorDimensions() {
-        if (this.app.workspace.containerEl) {
-            this.editorWidth = this.app.workspace.containerEl.clientWidth;
-        }
-    }
-
-    initializeHandlers() {
-        // Document Click
-        this.documentClickHandler = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            if (!this.leftController.split || !this.rightController.split) return;
-
-            const leftSplitEl = this.leftController.split.containerEl;
-            const rightSplitEl = this.rightController.split.containerEl;
-
-            // If clicking outside sidebar areas
-            if (!leftSplitEl.contains(target) && !rightSplitEl.contains(target)) {
-                if (!this.leftController.split.collapsed && this.settings.leftSidebar) {
-                    this.leftController.collapse();
-                }
-                if (!this.rightController.split.collapsed && this.settings.rightSidebar) {
-                    this.rightController.collapse();
-                }
-            }
-        };
-
-        // Window Mouse Leave
-        this.documentMouseLeaveHandler = (e: MouseEvent) => {
-            this.leftController.cancelTimers();
-            this.leftController.isHovering = false;
-            this.rightController.cancelTimers();
-            this.rightController.isHovering = false;
-        };
-
-        // Ribbon Hover
-        this.leftRibbonMouseEnterHandler = () => {
-            if (this.settings.leftSidebar) {
-                this.leftController.isHovering = true;
-                if (this.leftController.expandTimer) clearTimeout(this.leftController.expandTimer);
-
-                this.leftController.expandTimer = window.setTimeout(() => {
-                    if (this.leftController.isHovering) {
-                        this.leftController.onExpand();
-                    }
-                    this.leftController.expandTimer = null;
-                }, this.settings.sidebarExpandDelay);
-            }
-        };
-
-        // Global Mouse Move (Trigger Zones)
-        this.mouseMoveHandler = (event: MouseEvent) => {
-            // Optimization: use rAF to throttle
-            if (this.rafId) return;
-
-            this.rafId = requestAnimationFrame(() => {
-                this.rafId = null;
-                const mouseX = event.clientX;
-                // Use cached width
-                const editorWidth = this.editorWidth;
-
-                // RIGHT SIDEBAR TRIGGER
-                if (this.settings.rightSidebar && this.rightController.split.collapsed) {
-                    const inTriggerZone = mouseX >= editorWidth - this.settings.rightSideBarPixelTrigger;
-
-                    if (inTriggerZone) {
-                        if (!this.rightController.isHovering) {
-                            this.rightController.isHovering = true;
-                            if (this.rightController.expandTimer) clearTimeout(this.rightController.expandTimer);
-
-                            this.rightController.expandTimer = window.setTimeout(() => {
-                                this.rightController.onExpand();
-                                this.rightController.expandTimer = null;
-                            }, this.settings.sidebarExpandDelay);
-                        }
-                    } else {
-                        if (this.rightController.isHovering) {
-                            // Exit zone
-                            this.rightController.isHovering = false;
-                            if (this.rightController.expandTimer) {
-                                clearTimeout(this.rightController.expandTimer);
-                                this.rightController.expandTimer = null;
-                            }
-                        }
-                    }
-                }
-
-                // LEFT SIDEBAR TRIGGER
-                if (this.settings.leftSidebar && this.leftController.split.collapsed) {
-                    const inTriggerZone = mouseX <= this.settings.leftSideBarPixelTrigger;
-
-                    if (inTriggerZone) {
-                        if (!this.leftController.isHovering) {
-                            this.leftController.isHovering = true;
-                            if (this.leftController.expandTimer) clearTimeout(this.leftController.expandTimer);
-
-                            this.leftController.expandTimer = window.setTimeout(() => {
-                                this.leftController.onExpand();
-                                this.leftController.expandTimer = null;
-                            }, this.settings.sidebarExpandDelay);
-                        }
-                    } else {
-                        if (this.leftController.isHovering) {
-                            this.leftController.isHovering = false;
-                            if (this.leftController.expandTimer) {
-                                clearTimeout(this.leftController.expandTimer);
-                                this.leftController.expandTimer = null;
-                            }
-                        }
-                    }
-                }
-            });
-        };
-    }
-
-    updateCSSVariables() {
-        const styleEl = document.createElement('style');
-        styleEl.id = 'obsidian-workspace-assistant-sidebar-variables';
-        const existingStyle = document.getElementById(styleEl.id);
-        if (existingStyle) existingStyle.remove();
-
-        styleEl.textContent = `
-            :root {
-                --sidebar-expand-collapse-speed: ${this.settings.expandCollapseSpeed}ms;
-                --sidebar-expand-delay: ${this.settings.sidebarExpandDelay}ms;
-                --left-sidebar-max-width: ${this.settings.leftSidebarMaxWidth}px;
-                --right-sidebar-max-width: ${this.settings.rightSidebarMaxWidth}px;
-            }
-        `;
-        document.head.appendChild(styleEl);
-    }
-
-    expandBoth() {
-        this.rightController.expand();
-        this.leftController.expand();
-    }
-
-    collapseBoth() {
-        this.rightController.collapse();
-        this.leftController.collapse();
+        this.sides = [];
+        this.ribbon = undefined;
     }
 }
