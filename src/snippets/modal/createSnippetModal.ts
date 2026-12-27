@@ -45,11 +45,13 @@ export default class CreateSnippetModal extends Modal {
             input.inputEl.disabled = text.inputEl.disabled = true;
             let created = false;
             try {
-                const path = normalizePath(css.getSnippetsFolder() + "/" + name + ".css");
+                const folder = normalizePath(css.getSnippetsFolder());
+                const path = normalizePath(folder + "/" + name + ".css");
                 if (css.snippets.includes(name) || await app.vault.adapter.exists(path)) {
                     new Notice(t('"{fileName}.css" already exists.').replace("{fileName}", name));
                     return;
                 }
+                if (!await app.vault.adapter.exists(folder)) await app.vault.adapter.mkdir(folder);
                 await app.vault.create(path, text.getValue());
                 created = true;
                 this.close();

@@ -7,7 +7,7 @@ function form(name: string) {
         getSnippetPath: (n: string) => ".custom/snippets/" + n + ".css",
         setCssEnabledStatus: vi.fn(), requestLoadSnippets: vi.fn()
     };
-    const vault = { adapter: {exists: vi.fn().mockResolvedValue(false)}, create: vi.fn().mockResolvedValue({}) };
+    const vault = { adapter: {exists: vi.fn().mockResolvedValue(false), mkdir: vi.fn().mockResolvedValue(undefined)}, create: vi.fn().mockResolvedValue({}) };
     const app = {customCss, vault, openWithDefaultApp: vi.fn()};
     const modal = new CreateSnippetModal(app as any, {settings: {
         stylingTemplate: "body {}", snippetEnabledStatus: true, openSnippetFile: true
@@ -50,4 +50,17 @@ it("retains the draft if a snippet already exists on disk or cannot be written",
     expect(button.disabled).toBe(false);
     await submit();
     expect(close).toHaveBeenCalledOnce();
+});
+
+it("creates the configured snippets directory on first use only", async () => {
+    const {vault, submit} = form("first");
+    await submit();
+    expect(vault.adapter.mkdir).toHaveBeenCalledExactlyOnceWith(".custom/snippets");
+    expect(vault.adapter.mkdir.mock.invocationCallOrder[0]).toBeLessThan(vault.create.mock.invocationCallOrder[0]);
+
+    const existing = form("second");
+    existing.vault.adapter.exists.mockImplementation(async path => path === ".custom/snippets");
+    await existing.submit();
+    expect(existing.vault.adapter.mkdir).not.toHaveBeenCalled();
+    expect(existing.vault.create).toHaveBeenCalledOnce();
 });
