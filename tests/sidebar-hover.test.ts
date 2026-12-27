@@ -161,3 +161,20 @@ it("keeps an open dock available through a menu and cancels old work on re-enabl
     expect(left.expand).toHaveBeenCalledTimes(1);
     feature.onunload();
 });
+
+it("pauses an existing close timer when the pointer crosses a gap to a menu", () => {
+    const {left,feature,move,enter,leave} = setup(false,false);
+    move(1);
+    vi.advanceTimersByTime(100);
+    enter(left.containerEl);
+    leave(left.containerEl);
+    vi.advanceTimersByTime(50);
+    const menu = document.body.createDiv({cls:"menu"});
+    move(420,menu);
+    vi.advanceTimersByTime(280);
+    expect(left.collapsed).toBe(false);
+    move(440);
+    vi.advanceTimersByTime(201);
+    expect(left.collapsed).toBe(true);
+    feature.onunload();
+});

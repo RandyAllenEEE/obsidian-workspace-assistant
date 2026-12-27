@@ -114,12 +114,14 @@ export class AutoHideFeature {
         const rect = this.bounds;
         if (!rect) return;
         const target = event.target as Element;
-        const blocked = event.buttons !== 0 || !!target.closest?.(popup) ||
+        const inPopup = !!target.closest?.(popup);
+        const blocked = event.buttons !== 0 || inPopup ||
             !this.app.workspace.containerEl.contains(target) ||
             event.clientY < rect.top || event.clientY > rect.bottom;
         for (const side of this.sides) {
             if (!this.enabled(side)) continue;
             this.syncNativeState(side);
+            if (inPopup && side.closeTimer !== undefined) this.cancelCloseGroup(side);
             const left = side.name === "left";
             const distance = left ? event.clientX - rect.left : rect.right - event.clientX;
             const threshold = left ? this.settings.leftSideBarPixelTrigger : this.settings.rightSideBarPixelTrigger;
